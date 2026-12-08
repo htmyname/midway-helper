@@ -6,9 +6,6 @@ separate window laid out like Dota's in-game shop, with the full recipe of every
 
 ![Midway Helper: recipe panel on the left, shop on the right](docs/screenshot.png)
 
-Written in Rust with egui. No Electron: a single `.exe` of a few MB that uses very little
-memory.
-
 ## Features
 
 - **A shop like Dota's:** search box, the Basics and Upgrades tabs with Dota's own

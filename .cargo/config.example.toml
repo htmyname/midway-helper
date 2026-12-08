@@ -11,4 +11,8 @@ rustflags = [
     "-C", "dlltool=C:/path/to/mingw64/bin/dlltool.exe",
     # Take the C runtime from MinGW-w64 too, rather than mixing in rustup's copies.
     "-C", "link-self-contained=no",
+    # Optional, for builds you share: source paths end up in the binary for panic
+    # messages, and these keep your user folder out of it.
+    # "--remap-path-prefix=C:/Users/you/.cargo/registry/src=/crates",
+    # "--remap-path-prefix=C:/path/to/midway-helper=/midway-helper",
 ]
