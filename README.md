@@ -104,6 +104,19 @@ the app asks Windows every few seconds for the options Dota was started with, to
 whether `-gamestateintegration` is set; it stops once a hero is known or the window is
 in the tray. The helper does not read the game's memory or inject anything into it.
 
+## Uninstall
+
+Close it from the tray icon (**Exit**) and delete the executable. To remove everything it
+created, also delete the `%APPDATA%\midway-helper` folder (its settings) and, if you
+installed Game State Integration, `gamestate_integration_midway_helper.cfg` from
+`dota 2 beta/game/dota/cfg/gamestate_integration/`.
+
+## Code signing policy
+
+Releases are built from this repository's source by GitHub Actions and are being set up
+for free code signing through SignPath Foundation. See the
+[code signing policy](CODE_SIGNING.md), including the team roles and the privacy policy.
+
 ## Building
 
 You need [Rust](https://rustup.rs). With the default Windows toolchain (MSVC, which needs the
@@ -121,11 +134,15 @@ example): copy `.cargo/config.example.toml` to `.cargo/config.toml` and set your
 
 ### GitHub releases
 
-Run `./tools/build-release.ps1` from PowerShell to build the versioned Windows download.
-Push the commit used for the build to GitHub before creating the release. Tag that commit
-and use the version from `Cargo.toml` in the tag (`v0.5.0`), title (`Midway Helper 0.5.0`),
-and asset name (`midway-helper-v0.5.0.exe`). Calculate the SHA-256 of the final asset
-after signing, if you sign it before uploading to GitHub.
+Releases are built by the [release workflow](.github/workflows/release.yml), not on a
+developer's PC. Set the version in `Cargo.toml`, write the notes in
+`docs/release-notes/vX.Y.Z.md`, push, and push a tag `vX.Y.Z` on that commit. The workflow
+tests, builds with the MSVC toolchain, signs through SignPath once that is set up (see the
+[code signing policy](CODE_SIGNING.md)), attests the build's provenance, and publishes the
+release with `midway-helper-vX.Y.Z.exe` and its SHA-256. Running the workflow by hand
+builds and signs without publishing.
+
+`./tools/build-release.ps1` still builds the same file locally, for testing.
 
 ## Game data
 

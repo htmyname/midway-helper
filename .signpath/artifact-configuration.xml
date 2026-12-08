@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The artifact configuration to paste into the SignPath project. The release workflow
+     uploads the executable as a GitHub artifact, which arrives as a zip with the
+     .exe at its root; the workflow passes the version from Cargo.toml as a parameter. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" default-value="0.0.0" />
+  </parameters>
+  <zip-file>
+    <pe-file path="midway-helper-v${version}.exe" product-name="Midway Helper" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>
