@@ -152,14 +152,14 @@ pub fn gradient(painter: &Painter, rect: Rect, top: Color32, bottom: Color32) {
     painter.add(Shape::mesh(mesh));
 }
 
-/// A dark title bar, whatever the Windows theme. egui's own theme command leaves it
-/// light on Windows 11, so this asks the window manager directly.
-pub fn dark_title_bar(frame: &eframe::Frame) {
+pub fn init_native_window(frame: &eframe::Frame) {
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
     use windows_sys::Win32::Graphics::Dwm::{DWMWA_USE_IMMERSIVE_DARK_MODE, DwmSetWindowAttribute};
 
     let Ok(handle) = frame.window_handle() else { return };
     let RawWindowHandle::Win32(window) = handle.as_raw() else { return };
+    crate::app_icon::set_window(window.hwnd.get());
+    // egui's theme can leave the Windows 11 title bar light, so set it directly.
     let dark: i32 = 1;
     // SAFETY: the handle is this app's live window, and the value is the 4-byte BOOL
     // the attribute takes.

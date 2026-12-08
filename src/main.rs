@@ -1,19 +1,26 @@
 // No console window in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod app_icon;
 mod data;
+mod dota_status;
 mod gsi;
 mod keys;
 mod overlay;
 mod settings;
+mod setup;
 mod shop;
 mod steam;
 mod style;
 mod tray;
+mod window;
 
 use eframe::egui::{self, Vec2};
 
 fn main() -> eframe::Result {
+    let Some(_instance) = window::single_instance().map_err(|err| eframe::Error::AppCreation(Box::new(err)))? else {
+        return Ok(());
+    };
     let db = data::Db::load();
     let settings = settings::Settings::load();
     let shop_key = keys::dota_shop_key();
@@ -23,16 +30,24 @@ fn main() -> eframe::Result {
     let hero = std::env::args()
         .skip_while(|a| a != "--hero")
         .nth(1)
-        .map(|h| if h.starts_with("npc_dota_hero_") { h } else { format!("npc_dota_hero_{h}") });
+        .map(|h| if h.starts_with("npc_dota_hero_") { h } else { format!("npc_dota_hero_{h}") })
+        .filter(|id| db.heroes.contains_key(id));
 
-    let recipe = if settings.recipe_panel { shop::RECIPE_WIDTH } else { 0.0 };
+    let inner_size = if hero.is_none() {
+        shop::SETUP_SIZE
+    } else {
+        let recipe = if settings.recipe_panel { shop::RECIPE_WIDTH } else { 0.0 };
+        Vec2::new(shop::SHOP_WIDTH + recipe, shop::SHOP_HEIGHT)
+    };
     // Window sizes are given before the app's zoom applies, so scale them by it here.
     let zoom = shop::clamp_zoom(settings.zoom);
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("Midway Helper")
-            .with_inner_size(Vec2::new(shop::SHOP_WIDTH + recipe, 800.0) * zoom)
+            .with_inner_size(inner_size * zoom)
             .with_min_inner_size(shop::MIN_SIZE * zoom)
+            .with_resizable(false)
+            .with_maximize_button(false)
             .with_decorations(!settings.hide_title_bar),
         ..Default::default()
     };

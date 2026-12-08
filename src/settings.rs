@@ -4,6 +4,8 @@ use std::{fs, path::PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+pub const DEFAULT_ZOOM: f32 = 0.90;
+
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Lang {
@@ -43,7 +45,11 @@ pub struct Settings {
     pub only_my_hero: bool,
     /// Hide Windows' title bar; the shop's top row then moves and closes the window.
     pub hide_title_bar: bool,
-    /// Size of the whole interface: 1.0 is 100%.
+    /// Block user-initiated movement of the app window.
+    pub lock_position: bool,
+    /// Arm the shop hotkey once the connection screen is cleared.
+    pub overlay_mode: bool,
+    /// Physical scale as a factor, so saved sizes survive changes to the menu labels.
     pub zoom: f32,
 }
 
@@ -54,11 +60,13 @@ impl Default for Settings {
             shop_side: Side::Right,
             tab: "antiques".to_owned(),
             layout: Layout::Grid,
-            recipe_panel: true,
+            recipe_panel: false,
             show_unreleased: false,
             only_my_hero: false,
             hide_title_bar: false,
-            zoom: 1.0,
+            lock_position: true,
+            overlay_mode: true,
+            zoom: DEFAULT_ZOOM,
         }
     }
 }
@@ -86,4 +94,16 @@ impl Settings {
 fn file() -> Option<PathBuf> {
     let appdata = std::env::var_os("APPDATA")?;
     Some(PathBuf::from(appdata).join("midway-helper").join("settings.json"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Settings;
+
+    #[test]
+    fn recipe_panel_defaults_to_closed_and_preserves_saved_choice() {
+        assert!(!Settings::default().recipe_panel);
+        assert!(!serde_json::from_str::<Settings>("{}").unwrap().recipe_panel);
+        assert!(serde_json::from_str::<Settings>(r#"{"recipe_panel":true}"#).unwrap().recipe_panel);
+    }
 }

@@ -1,16 +1,18 @@
-//! The notification area entry used while the shop window is closed.
+//! The helper's notification area icon and its native context menu.
 
 use std::{cell::Cell, mem, ptr};
 
 use eframe::egui::{Context, ViewportCommand};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows_sys::Win32::{
-    Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM},
+    Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
+    Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint},
     UI::{
         Shell::{
             DefSubclassProc, NIF_ICON, NIF_MESSAGE, NIF_SHOWTIP, NIF_TIP, NIM_ADD, NIM_DELETE,
             NIM_SETFOCUS, NIM_SETVERSION, NIN_SELECT, NINF_KEY, NOTIFYICON_VERSION_4,
-            NOTIFYICONDATAW, RemoveWindowSubclass, SetWindowSubclass, Shell_NotifyIconW,
+            NOTIFYICONDATAW, NOTIFYICONIDENTIFIER, RemoveWindowSubclass, SetWindowSubclass,
+            Shell_NotifyIconGetRect, Shell_NotifyIconW,
         },
         WindowsAndMessaging::*,
     },
@@ -29,7 +31,11 @@ pub struct Tray(Box<NativeTray>);
 struct NativeTray {
     window: Cell<HWND>,
     taskbar_created: u32,
+    reopen_message: u32,
+    reopened: Cell<bool>,
     icon_added: Cell<bool>,
+    hidden: Cell<bool>,
+    menu_open: Cell<bool>,
     exiting: Cell<bool>,
     lang: Cell<Lang>,
     ctx: Context,
@@ -49,7 +55,11 @@ impl Tray {
             window: Cell::new(window),
             // SAFETY: taskbar is a NUL-terminated UTF-16 string.
             taskbar_created: unsafe { RegisterWindowMessageW(taskbar.as_ptr()) },
+            reopen_message: crate::window::reopen_message(),
+            reopened: Cell::new(false),
             icon_added: Cell::new(false),
+            hidden: Cell::new(false),
+            menu_open: Cell::new(false),
             exiting: Cell::new(false),
             lang: Cell::new(lang),
             ctx: ctx.clone(),
@@ -64,16 +74,33 @@ impl Tray {
                 (&raw const *tray.0) as usize,
             )
         };
-        (attached != 0).then_some(tray)
+        if attached == 0 {
+            return None;
+        }
+        tray.0.add_icon();
+        Some(tray)
     }
 
-    pub fn prepare_to_hide(&self, lang: Lang) -> bool {
+    pub fn set_language(&self, lang: Lang) {
         self.0.lang.set(lang);
-        self.0.icon_added.get() || self.0.add_icon()
+    }
+
+    pub fn prepare_to_hide(&self) -> bool {
+        let registered = self.0.icon_added.get() || self.0.add_icon();
+        self.0.hidden.set(registered);
+        registered
     }
 
     pub fn exiting(&self) -> bool {
         self.0.exiting.get()
+    }
+
+    pub fn hidden(&self) -> bool {
+        self.0.hidden.get()
+    }
+
+    pub fn take_reopened(&self) -> bool {
+        self.0.reopened.replace(false)
     }
 }
 
@@ -98,6 +125,10 @@ unsafe extern "system" fn tray_proc(
 ) -> LRESULT {
     // SAFETY: the tray owns this data while the subclass is attached.
     let tray = unsafe { &*(data as *const NativeTray) };
+    if message != 0 && message == tray.reopen_message {
+        tray.restore();
+        return 0;
+    }
     if message == CALLBACK && tray.icon_added.get() {
         match lparam as u16 as u32 {
             NIN_SELECT | KEY_SELECT | WM_LBUTTONUP => tray.restore(),
@@ -117,8 +148,7 @@ unsafe extern "system" fn tray_proc(
         }
         return 0;
     }
-    if message == tray.taskbar_created && message != 0 && tray.icon_added.get() && !tray.add_icon()
-    {
+    if message == tray.taskbar_created && message != 0 && !tray.add_icon() && tray.hidden.get() {
         // Explorer dropped its icons when it restarted.
         tray.restore();
     }
@@ -151,7 +181,7 @@ impl NativeTray {
         }
         // SAFETY: the icon is shared by Windows. The notification data is valid for each call.
         let added = unsafe {
-            data.hIcon = LoadIconW(0, IDI_APPLICATION);
+            data.hIcon = crate::app_icon::load_small();
             let added = Shell_NotifyIconW(NIM_ADD, &data) != 0;
             if added {
                 data.Anonymous.uVersion = NOTIFYICON_VERSION_4;
@@ -172,6 +202,8 @@ impl NativeTray {
 
     fn restore(&self) {
         let window = self.window.get();
+        self.reopened.set(true);
+        self.hidden.set(false);
         // SAFETY: the user clicked our icon to restore this window and give it focus.
         unsafe {
             ShowWindow(
@@ -186,39 +218,14 @@ impl NativeTray {
         }
         self.ctx.send_viewport_cmd(ViewportCommand::Visible(true));
         self.ctx.request_repaint();
-        self.remove_icon();
     }
 
     fn menu(&self, point: POINT) {
-        let window = self.window.get();
-        let (show, exit) = match self.lang.get() {
-            Lang::Es => ("Abrir Midway Helper", "Salir"),
-            Lang::En => ("Open Midway Helper", "Exit"),
-        };
-        let show = wide(show);
-        let exit = wide(exit);
-        // SAFETY: the strings outlive the menu call, and the popup is destroyed here.
-        let action = unsafe {
-            let menu = CreatePopupMenu();
-            if menu == 0 {
-                return;
-            }
-            AppendMenuW(menu, MF_STRING, OPEN as usize, show.as_ptr());
-            AppendMenuW(menu, MF_STRING, EXIT as usize, exit.as_ptr());
-            SetForegroundWindow(window);
-            let action = TrackPopupMenu(
-                menu,
-                TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON,
-                point.x,
-                point.y,
-                0,
-                window,
-                ptr::null(),
-            );
-            PostMessageW(window, WM_NULL, 0, 0);
-            DestroyMenu(menu);
-            action
-        };
+        if self.menu_open.replace(true) {
+            return;
+        }
+        let action = self.track_menu(point);
+        self.menu_open.set(false);
         match action {
             OPEN => self.restore(),
             EXIT => self.quit(),
@@ -226,6 +233,144 @@ impl NativeTray {
             _ => unsafe {
                 Shell_NotifyIconW(NIM_SETFOCUS, &self.icon_data());
             },
+        }
+    }
+
+    fn track_menu(&self, point: POINT) -> i32 {
+        let window = self.window.get();
+        let (show, exit) = match self.lang.get() {
+            Lang::Es => ("Abrir Midway Helper", "Salir"),
+            Lang::En => ("Open Midway Helper", "Exit"),
+        };
+        let show = wide(show);
+        let exit = wide(exit);
+        let (point, alignment, exclusion) = self.menu_position(point);
+        let class = wide("STATIC");
+        let mut params = TPMPARAMS {
+            cbSize: mem::size_of::<TPMPARAMS>() as u32,
+            rcExclude: exclusion,
+        };
+        // SAFETY: the strings outlive the menu call, and the popup is destroyed here.
+        unsafe {
+            let menu = CreatePopupMenu();
+            if menu == 0 {
+                return 0;
+            }
+            AppendMenuW(menu, MF_STRING, OPEN as usize, show.as_ptr());
+            AppendMenuW(menu, MF_STRING, EXIT as usize, exit.as_ptr());
+            // Give the menu a topmost owner independent of the shop and its overlay.
+            // This zero-sized window takes focus only for the user-opened tray menu.
+            let popup_owner = CreateWindowExW(
+                WS_EX_TOPMOST | WS_EX_TOOLWINDOW,
+                class.as_ptr(),
+                ptr::null(),
+                WS_POPUP,
+                point.x,
+                point.y,
+                0,
+                0,
+                0,
+                0,
+                0,
+                ptr::null(),
+            );
+            let owner = if popup_owner != 0 {
+                ShowWindow(popup_owner, SW_SHOWNORMAL);
+                popup_owner
+            } else {
+                window
+            };
+            SetForegroundWindow(owner);
+            let action = TrackPopupMenuEx(
+                menu,
+                TPM_RETURNCMD
+                    | TPM_NONOTIFY
+                    | TPM_RIGHTBUTTON
+                    | TPM_NOANIMATION
+                    | TPM_VERTICAL
+                    | alignment,
+                point.x,
+                point.y,
+                owner,
+                &mut params,
+            );
+            PostMessageW(window, WM_NULL, 0, 0);
+            DestroyMenu(menu);
+            if popup_owner != 0 {
+                DestroyWindow(popup_owner);
+            }
+            action
+        }
+    }
+
+    fn menu_position(&self, point: POINT) -> (POINT, u32, RECT) {
+        // SAFETY: all query buffers are local Win32 structures. No other windows
+        // are modified when identifying the taskbar or its overflow flyout.
+        unsafe {
+            let mut icon: NOTIFYICONIDENTIFIER = mem::zeroed();
+            icon.cbSize = mem::size_of::<NOTIFYICONIDENTIFIER>() as u32;
+            icon.hWnd = self.window.get();
+            icon.uID = ICON;
+            let mut anchor = RECT {
+                left: point.x,
+                right: point.x + 1,
+                top: point.y,
+                bottom: point.y + 1,
+            };
+            let mut icon_rect: RECT = mem::zeroed();
+            if Shell_NotifyIconGetRect(&icon, &mut icon_rect) >= 0 {
+                anchor = icon_rect;
+            }
+            let point = POINT {
+                x: (anchor.left + anchor.right) / 2,
+                y: (anchor.top + anchor.bottom) / 2,
+            };
+            let monitor = MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST);
+            let mut info: MONITORINFO = mem::zeroed();
+            info.cbSize = mem::size_of::<MONITORINFO>() as u32;
+            if GetMonitorInfoW(monitor, &mut info) == 0 {
+                return (point, TPM_BOTTOMALIGN | TPM_RIGHTALIGN, anchor);
+            }
+            let work = info.rcWork;
+            let root = GetAncestor(WindowFromPoint(point), GA_ROOT);
+            let mut root_pid = 0;
+            let mut shell_pid = 0;
+            GetWindowThreadProcessId(root, &mut root_pid);
+            GetWindowThreadProcessId(GetShellWindow(), &mut shell_pid);
+            if root_pid != 0
+                && root_pid == shell_pid
+                && let Some(bounds) = crate::window::rect(root)
+                && bounds.bottom - bounds.top < work.bottom - work.top
+            {
+                anchor = bounds;
+            }
+            let alignment = if point.x >= (work.left + work.right) / 2 {
+                TPM_RIGHTALIGN
+            } else {
+                TPM_LEFTALIGN
+            };
+            let x = point.x.clamp(work.left, work.right);
+            let above = anchor.top.min(work.bottom) - work.top;
+            let below = work.bottom - anchor.bottom.max(work.top);
+            if above >= below {
+                (
+                    POINT {
+                        x,
+                        y: anchor.top.clamp(work.top, work.bottom),
+                    },
+                    alignment | TPM_BOTTOMALIGN,
+                    anchor,
+                )
+            } else {
+                (
+                    POINT {
+                        x,
+                        y: anchor.bottom.clamp(work.top, work.bottom),
+                    },
+                    alignment | TPM_TOPALIGN,
+                    anchor,
+                )
+            }
         }
     }
 
@@ -269,8 +414,11 @@ mod tests {
         };
         assert_ne!(window, 0);
         let tray = Tray::attach_window(window, &Context::default(), Lang::Es).unwrap();
-        let registered = tray.prepare_to_hide(Lang::Es);
+        assert!(tray.0.icon_added.get());
+        assert!(!tray.hidden());
+        let registered = tray.prepare_to_hide();
         assert!(registered);
+        assert!(tray.hidden());
         assert!(!tray.exiting());
         tray.0.quit();
         assert!(tray.exiting());

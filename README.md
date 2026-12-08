@@ -26,44 +26,52 @@ separate window laid out like Dota's in-game shop, with the full recipe of every
 | Control | What it does |
 |---|---|
 | « / » (left of the search box) | Hides or shows the recipe panel; the window shrinks to the shop alone |
-| Grid / columns | Switches between Dota's two shop layouts |
-| Gear | All items or my hero only, GSI setup, items not out yet, language, shop side, scale, title bar, and overlay mode |
+| Layout button | Toggles between the grid and columns |
+| Gear | All items or my hero only, items not out yet, language, shop side, scale, title bar, position lock, and overlay mode |
 | Close window | Hides Midway Helper in the Windows notification area, where **Exit** quits it |
 | Click an item | Shows its recipe |
 | Mouse back button | Goes back to the previous item |
 | Ctrl+F / Esc | Jump to the search box / clear the search |
 | Ctrl + / Ctrl - / Ctrl 0 | Bigger / smaller / back to 100%; the window grows or shrinks with it |
 
-With the title bar hidden, drag the empty part of the top row, the tabs or the recipe
-panel's header to move the window, double-click there to maximize it, and drag its edges
-to resize it. Minimize and close move to the end of the top row.
+The window opens against the right edge, just below the top of Dota's game area, and
+its position is locked by default. Turn off **Lock window position** in the gear menu
+to move it. With the title bar hidden, drag the empty part of the top row, the tabs or
+the recipe panel's header. The scale setting and recipe panel control the window size.
 
 Settings are saved in `%APPDATA%\midway-helper\settings.json`.
+The recipe panel starts collapsed by default.
 
 ### Detect your hero and inventory
 
-1. In Midway Helper, open the gear menu and choose **Install GSI configuration**.
+1. On the compact connection screen, choose **Install GSI configuration**. The screen shows
+   whether Dota is open and whether its launch options include GSI.
 2. In Steam, open **Dota 2 → Properties → General → Launch Options**, add
    `-gamestateintegration`, and restart Dota.
-3. Enable **My hero only** in the gear menu. When Dota reports your hero, the filter
-   updates automatically. Click an inventory item to open its recipe if the shop has it.
+3. Enter a match and pick your hero. The shop opens once Dota reports your hero.
+   Enable **My hero only** in the gear menu to filter the shop. Click an inventory
+   item to open its recipe if the shop has it.
 
 For a manual install, copy [the GSI configuration](tools/gamestate_integration_midway_helper.cfg)
 into `dota 2 beta/game/dota/cfg/gamestate_integration/`. The helper listens on
-`127.0.0.1:47865` and keeps the live hero and inventory in memory. The
-`--hero <name>` option supplies a fallback when there is no live hero.
+`127.0.0.1:47865` by default and keeps the live hero and inventory in memory. If
+the port is occupied, choose **Use another port** on the connection screen and
+restart Dota. With `--hero <name>`, the shop can open with a manually selected hero
+while there is no live hero.
 
-The helper keeps receiving updates in the tray. Click the Midway Helper icon to reopen
-the window, or right-click it and choose **Exit** to quit. Closing the window to the tray
-turns off overlay mode.
+Midway Helper is available in the notification area while it runs and keeps receiving
+updates when the window is closed to the tray. Click its icon or launch
+the executable again to reopen the same window. Right-click the tray icon and choose
+**Exit** to quit. The overlay hotkey resumes when you reopen the window if overlay
+mode is enabled.
 
 ### Overlay mode
 
-Enable **Overlay mode** in the gear menu and switch to Dota in borderless window mode.
+Overlay mode is enabled by default. Run Dota in borderless window mode.
 Press your Dota shop key once to show Midway Helper and again to hide it. Dota keeps
 keyboard focus while you click recipes. Switching away from Dota hides the panel.
 To return to a normal window, open the gear menu while the overlay is visible and turn
-it off. Midway Helper starts in normal window mode each time.
+it off.
 
 If the setting is disabled, bind the shop to a supported key such as the key under Esc
 or F4 in Dota, then restart Midway Helper.
@@ -94,6 +102,14 @@ cargo test --release
 
 With the `x86_64-pc-windows-gnu` toolchain you need a full MinGW-w64 (WinLibs, for
 example): copy `.cargo/config.example.toml` to `.cargo/config.toml` and set your paths.
+
+### GitHub releases
+
+Run `./tools/build-release.ps1` from PowerShell to build the versioned Windows download.
+Push the commit used for the build to GitHub before creating the release. Tag that commit
+and use the version from `Cargo.toml` in the tag (`v0.5.0`), title (`Midway Helper 0.5.0`),
+and asset name (`midway-helper-v0.5.0.exe`). Calculate the SHA-256 of the final asset
+after signing, if you sign it before uploading to GitHub.
 
 ## Game data
 

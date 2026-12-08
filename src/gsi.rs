@@ -15,6 +15,7 @@ use serde::Deserialize;
 use tiny_http::{Method, Request, Response, Server};
 
 pub const PORT: u16 = 47865;
+pub const ALTERNATE_PORT: u16 = 41570;
 const MAX_BODY: u64 = 64 * 1024;
 const EXPIRY: Duration = Duration::from_secs(20);
 const CONFIG_NAME: &str = "gamestate_integration_midway_helper.cfg";
@@ -93,18 +94,25 @@ impl Packet {
     }
 }
 
+#[derive(Clone, Default)]
+pub struct Snapshot {
+    pub connected: bool,
+    pub game: Option<Arc<LiveGame>>,
+}
+
 pub struct Listener {
-    current: Arc<Mutex<Option<Arc<LiveGame>>>>,
+    current: Arc<Mutex<Snapshot>>,
 }
 
 impl Listener {
-    pub fn start(ctx: &egui::Context) -> io::Result<Self> {
-        let server = Server::http(("127.0.0.1", PORT)).map_err(io::Error::other)?;
+    pub fn start(ctx: &egui::Context, port: u16) -> io::Result<Self> {
+        let address = std::net::TcpListener::bind(("127.0.0.1", port))?;
+        let server = Server::from_listener(address, None).map_err(io::Error::other)?;
         Self::serve(server, ctx.clone())
     }
 
     fn serve(server: Server, ctx: egui::Context) -> io::Result<Self> {
-        let current = Arc::new(Mutex::new(None));
+        let current = Arc::new(Mutex::new(Snapshot::default()));
         let state = Arc::downgrade(&current);
         thread::Builder::new()
             .name("dota-gsi".into())
@@ -115,7 +123,7 @@ impl Listener {
                         Ok(request) => request,
                         Err(_) => {
                             if let Some(state) = state.upgrade() {
-                                update(&state, None, &ctx);
+                                update(&state, false, None, &ctx);
                             }
                             break;
                         }
@@ -124,24 +132,27 @@ impl Listener {
                     let Some(state) = state.upgrade() else { break };
                     if let Some(game) = snapshot {
                         last_packet = Instant::now();
-                        update(&state, game, &ctx);
+                        update(&state, true, game, &ctx);
                     } else if last_packet.elapsed() >= EXPIRY {
-                        update(&state, None, &ctx);
+                        update(&state, false, None, &ctx);
                     }
                 }
             })?;
         Ok(Self { current })
     }
 
-    pub fn game(&self) -> Option<Arc<LiveGame>> {
+    pub fn snapshot(&self) -> Snapshot {
         self.current.lock().unwrap().clone()
     }
 }
 
-fn update(state: &Mutex<Option<Arc<LiveGame>>>, game: Option<LiveGame>, ctx: &egui::Context) {
+fn update(state: &Mutex<Snapshot>, connected: bool, game: Option<LiveGame>, ctx: &egui::Context) {
     let mut current = state.lock().unwrap();
-    if current.as_deref() != game.as_ref() {
-        *current = game.map(Arc::new);
+    if current.connected != connected || current.game.as_deref() != game.as_ref() {
+        *current = Snapshot {
+            connected,
+            game: game.map(Arc::new),
+        };
         drop(current);
         ctx.request_repaint();
     }
@@ -200,18 +211,32 @@ fn config_path() -> Option<PathBuf> {
     )
 }
 
-pub fn configured() -> bool {
+pub fn configured_port() -> Option<u16> {
     config_path()
         .and_then(|path| fs::read_to_string(path).ok())
-        .is_some_and(|existing| existing.lines().eq(CONFIG.lines()))
+        .and_then(|existing| managed_port(&existing))
 }
 
-pub fn install_config() -> io::Result<()> {
+fn configuration(port: u16) -> String {
+    CONFIG.replace(
+        &format!("127.0.0.1:{PORT}/gsi"),
+        &format!("127.0.0.1:{port}/gsi"),
+    )
+}
+
+fn managed_port(contents: &str) -> Option<u16> {
+    [PORT, ALTERNATE_PORT]
+        .into_iter()
+        .find(|&port| contents.lines().eq(configuration(port).lines()))
+}
+
+pub fn install_config(port: u16) -> io::Result<()> {
     let path = config_path().ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "Dota 2"))?;
     fs::create_dir_all(path.parent().expect("the config has a parent directory"))?;
+    let contents = configuration(port);
     match OpenOptions::new().write(true).create_new(true).open(&path) {
         Ok(mut file) => {
-            if let Err(err) = file.write_all(CONFIG.as_bytes()) {
+            if let Err(err) = file.write_all(contents.as_bytes()) {
                 drop(file);
                 let _ = fs::remove_file(path);
                 return Err(err);
@@ -219,20 +244,45 @@ pub fn install_config() -> io::Result<()> {
             Ok(())
         }
         Err(err) if err.kind() == io::ErrorKind::AlreadyExists => {
-            if fs::read_to_string(path)?.lines().eq(CONFIG.lines()) {
-                Ok(())
-            } else {
-                Err(err)
+            match managed_port(&fs::read_to_string(&path)?) {
+                Some(existing) if existing == port => Ok(()),
+                Some(_) => replace_config(&path, &contents),
+                None => Err(err),
             }
         }
         Err(err) => Err(err),
     }
 }
 
+fn replace_config(path: &std::path::Path, contents: &str) -> io::Result<()> {
+    let temporary = path.with_extension(format!("{}.tmp", std::process::id()));
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&temporary)?;
+    let result = file.write_all(contents.as_bytes());
+    drop(file);
+    let result = result.and_then(|()| fs::rename(&temporary, path));
+    if result.is_err() {
+        let _ = fs::remove_file(temporary);
+    }
+    result
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::net::{SocketAddr, TcpStream};
+
+    #[test]
+    fn recognizes_only_the_two_managed_configs() {
+        assert_eq!(managed_port(CONFIG), Some(PORT));
+        assert_eq!(
+            managed_port(&configuration(ALTERNATE_PORT)),
+            Some(ALTERNATE_PORT)
+        );
+        assert_eq!(managed_port(&configuration(12345)), None);
+    }
 
     fn post(address: SocketAddr, path: &str, body: &str) -> String {
         let mut stream = TcpStream::connect(address).unwrap();
@@ -247,11 +297,11 @@ mod tests {
 
     fn wait_for(listener: &Listener, predicate: impl Fn(Option<&LiveGame>) -> bool) {
         let deadline = Instant::now() + Duration::from_secs(2);
-        while !predicate(listener.game().as_deref()) {
+        while !predicate(listener.snapshot().game.as_deref()) {
             assert!(
                 Instant::now() < deadline,
                 "last game: {:?}",
-                listener.game()
+                listener.snapshot().game
             );
             thread::sleep(Duration::from_millis(10));
         }
@@ -332,6 +382,7 @@ mod tests {
             .starts_with("HTTP/1.1 200")
         );
         wait_for(&listener, |game| game.is_none());
+        assert!(listener.snapshot().connected);
     }
 
     #[test]

@@ -3,7 +3,7 @@
 //! style of Dota's item tooltip unfolds the whole recipe, down to the basic items; like
 //! Dota's guide panel, a « button opens and closes it.
 
-use std::{collections::{HashMap, HashSet}, io, sync::Arc};
+use std::{collections::{HashMap, HashSet}, io, time::{Duration, Instant}};
 
 use eframe::egui::{
     self, Align2, Color32, CornerRadius, FontId, Frame, Id, Painter, PointerButton, Pos2, Rect, Response,
@@ -14,22 +14,26 @@ use eframe::egui::{
 use crate::{
     data::{Category, Db, Hero, ICONS, Item, Tab, Text},
     gsi,
-    settings::{Lang, Layout, Settings, Side},
+    settings::{DEFAULT_ZOOM, Lang, Layout, Settings, Side},
+    setup, window,
     style::{self, bold, regular, semibold, spaced},
 };
 
-/// The smallest window the shop fits in, at 100%.
+/// The smallest window the shop fits in, in unscaled interface points.
 pub const MIN_SIZE: Vec2 = Vec2::new(400.0, 520.0);
 /// The sizes offered in the settings; Ctrl + and Ctrl - step through them.
-const ZOOMS: [f32; 5] = [0.9, 1.0, 1.1, 1.25, 1.5];
+const ZOOMS: [(u32, f32); 5] = [(90, 0.81), (100, DEFAULT_ZOOM), (110, 1.00), (125, 1.10), (150, 1.25)];
+const GSI_RETRY_DELAY: Duration = Duration::from_secs(2);
 
 pub fn clamp_zoom(zoom: f32) -> f32 {
-    if zoom.is_finite() { zoom.clamp(0.5, 3.0) } else { 1.0 }
+    if zoom.is_finite() { zoom.clamp(ZOOMS[0].1, ZOOMS[ZOOMS.len() - 1].1) } else { DEFAULT_ZOOM }
 }
 
 /// Default widths of the shop and of the recipe panel beside it.
 pub const SHOP_WIDTH: f32 = 440.0;
+pub const SHOP_HEIGHT: f32 = 800.0;
 pub const RECIPE_WIDTH: f32 = 340.0;
+pub const SETUP_SIZE: Vec2 = Vec2::new(SHOP_WIDTH, MIN_SIZE.y);
 
 /// Dota's item icons are 88 by 64.
 const ICON_RATIO: f32 = 64.0 / 88.0;
@@ -55,8 +59,8 @@ enum Action {
     ToggleRecipe,
     ShowUnreleased(bool),
     OnlyMyHero(bool),
-    InstallGsi,
     HideTitleBar(bool),
+    LockPosition(bool),
     ToggleOverlay,
     Zoom(f32),
 }
@@ -77,8 +81,11 @@ pub struct ShopApp {
     tray: Option<crate::tray::Tray>,
     manual_hero: Option<String>,
     gsi: io::Result<gsi::Listener>,
+    gsi_port: u16,
+    gsi_retry_at: Instant,
     gsi_config: io::Result<bool>,
-    game: Option<Arc<gsi::LiveGame>>,
+    dota: crate::dota_status::Monitor,
+    live: gsi::Snapshot,
     /// Put the cursor in the search box on the next frame.
     focus_search: bool,
     first_frame: bool,
@@ -109,7 +116,8 @@ impl ShopApp {
             settings.tab = Settings::default().tab;
         }
         let selected = selected.filter(|id| db.items.contains_key(id));
-        let hero = hero.filter(|h| db.heroes.contains_key(h));
+        let gsi_configured = gsi::configured_port();
+        let gsi_port = gsi_configured.unwrap_or(gsi::PORT);
         Self {
             icons: load_icons(&cc.egui_ctx),
             db,
@@ -124,9 +132,12 @@ impl ShopApp {
             overlay_failed: false,
             tray: None,
             manual_hero: hero,
-            gsi: gsi::Listener::start(&cc.egui_ctx),
-            gsi_config: Ok(gsi::configured()),
-            game: None,
+            gsi: gsi::Listener::start(&cc.egui_ctx, gsi_port),
+            gsi_port,
+            gsi_retry_at: Instant::now() + GSI_RETRY_DELAY,
+            gsi_config: Ok(gsi_configured.is_some()),
+            dota: crate::dota_status::Monitor::start(&cc.egui_ctx),
+            live: gsi::Snapshot::default(),
             focus_search: true,
             first_frame: true,
             shop_width: SHOP_WIDTH,
@@ -169,7 +180,7 @@ impl ShopApp {
     }
 
     fn my_hero(&self) -> Option<&Hero> {
-        let id = self.game.as_ref().map(|game| game.hero.as_str()).or(self.manual_hero.as_deref())?;
+        let id = self.live.game.as_ref().map(|game| game.hero.as_str()).or(self.manual_hero.as_deref())?;
         self.db.heroes.get(id)
     }
 
@@ -177,11 +188,15 @@ impl ShopApp {
         ids.iter().filter(|id| self.visible(id)).collect()
     }
 
+    fn shop_visible(&self, id: &str) -> bool {
+        shop_lists(id) && self.visible(id)
+    }
+
     /// The categories of a tab with the items to show, leaving out the ones left empty.
     fn categories<'a>(&self, tab: &'a Tab) -> Vec<(&'a Category, Vec<&'a String>)> {
         tab.categories
             .iter()
-            .map(|c| (c, self.visible_items(&c.items)))
+            .map(|c| (c, c.items.iter().filter(|id| self.shop_visible(id)).collect::<Vec<_>>()))
             .filter(|(_, ids)| !ids.is_empty())
             .collect()
     }
@@ -220,20 +235,22 @@ impl ShopApp {
                 self.search.clear();
                 self.settings.tab = id;
             }
-            Action::Lang(lang) => self.settings.lang = lang,
+            Action::Lang(lang) => {
+                self.settings.lang = lang;
+                if let Some(tray) = &self.tray {
+                    tray.set_language(lang);
+                }
+            }
             Action::Side(side) => {
                 self.settings.shop_side = side;
-                if let Some(overlay) = &self.overlay {
-                    overlay.set_side(side);
+                let overlay_positioned = self.overlay.as_ref().is_some_and(|overlay| overlay.set_side(side));
+                if self.settings.lock_position && !overlay_positioned {
+                    window::dock(frame, side);
                 }
             }
             Action::Layout(layout) => self.settings.layout = layout,
             Action::ShowUnreleased(show) => self.settings.show_unreleased = show,
             Action::OnlyMyHero(only) => self.settings.only_my_hero = only,
-            Action::InstallGsi => {
-                self.gsi_config = gsi::install_config().map(|()| true);
-                return;
-            }
             Action::Zoom(zoom) => {
                 let zoom = clamp_zoom(zoom);
                 let (inner, full) = ctx.input(|i| {
@@ -250,26 +267,23 @@ impl ShopApp {
                 self.settings.hide_title_bar = hide;
                 ctx.send_viewport_cmd(ViewportCommand::Decorations(!hide));
             }
+            Action::LockPosition(locked) => {
+                self.settings.lock_position = locked;
+                window::set_position_lock(frame, locked);
+            }
             Action::ToggleOverlay => {
-                if let Some(overlay) = self.overlay.take() {
+                self.settings.overlay_mode = !self.settings.overlay_mode;
+                self.overlay_failed = false;
+                if self.settings.overlay_mode {
+                    self.start_overlay(ctx, frame);
+                } else if let Some(overlay) = self.overlay.take() {
                     overlay.stop();
                     ctx.send_viewport_cmd(ViewportCommand::Decorations(!self.settings.hide_title_bar));
-                } else if let Some(key) = self.overlay_key {
-                    match crate::overlay::Overlay::start(frame, key, self.settings.shop_side) {
-                        Ok(overlay) => {
-                            self.overlay = Some(overlay);
-                            self.overlay_failed = false;
-                            ctx.send_viewport_cmd(ViewportCommand::Maximized(false));
-                            ctx.send_viewport_cmd(ViewportCommand::Decorations(false));
-                        }
-                        Err(_) => self.overlay_failed = true,
-                    }
                 }
-                return;
             }
             Action::ToggleRecipe => {
                 self.settings.recipe_panel = !self.settings.recipe_panel;
-                self.resize_for_recipe(ctx);
+                self.resize_for_recipe(ctx, frame);
             }
         }
         self.settings.save();
@@ -277,21 +291,53 @@ impl ShopApp {
 
     /// Grows or shrinks the window by the recipe panel's width, keeping the shop where it
     /// is on screen, as Dota's shop stays put when its guide panel opens.
-    fn resize_for_recipe(&self, ctx: &egui::Context) {
-        let (outer, inner, full) = ctx.input(|i| {
+    fn resize_for_recipe(&self, ctx: &egui::Context, frame: &eframe::Frame) {
+        let full = ctx.input(|i| {
             let v = i.viewport();
-            (v.outer_rect, v.inner_rect, v.maximized.unwrap_or(false) || v.fullscreen.unwrap_or(false))
+            v.maximized.unwrap_or(false) || v.fullscreen.unwrap_or(false)
         });
-        let (Some(outer), Some(inner)) = (outer, inner) else { return };
         if full {
             return;
         }
         let width = self.shop_width + if self.settings.recipe_panel { self.recipe_width } else { 0.0 };
-        ctx.send_viewport_cmd(ViewportCommand::InnerSize(Vec2::new(width, inner.height())));
-        if self.settings.shop_side == Side::Right {
-            // The panel opens to the left of the shop: move the window by as much.
-            let shift = inner.width() - width;
-            ctx.send_viewport_cmd(ViewportCommand::OuterPosition(outer.min + Vec2::new(shift, 0.0)));
+        let width_px = (width * ctx.pixels_per_point()).round() as i32;
+        window::resize_client(frame, width_px, None, self.settings.shop_side);
+    }
+
+    fn needs_setup(&self) -> bool {
+        self.live.game.is_none() && self.manual_hero.is_none()
+    }
+
+    fn resize_window(&self, ctx: &egui::Context, frame: &eframe::Frame, size: Vec2) {
+        let pixels = size * ctx.pixels_per_point();
+        window::resize_client(frame, pixels.x.round() as i32, Some(pixels.y.round() as i32),
+            self.settings.shop_side);
+    }
+
+    fn start_overlay(&mut self, ctx: &egui::Context, frame: &eframe::Frame) {
+        let Some(key) = self.overlay_key else { return };
+        match crate::overlay::Overlay::start(frame, key, self.settings.shop_side) {
+            Ok(overlay) => {
+                self.overlay = Some(overlay);
+                ctx.send_viewport_cmd(ViewportCommand::Decorations(false));
+            }
+            Err(_) => self.overlay_failed = true,
+        }
+    }
+
+    fn can_drag_window(&self) -> bool {
+        !self.settings.lock_position && (self.settings.hide_title_bar || self.overlay.is_some())
+    }
+
+    fn drag_window(&self, ui: &egui::Ui, response: &Response) {
+        if let Some(overlay) = &self.overlay {
+            let movement = response.drag_motion() * ui.ctx().pixels_per_point();
+            let (dx, dy) = (movement.x.round() as i32, movement.y.round() as i32);
+            if dx != 0 || dy != 0 {
+                overlay.move_by(dx, dy);
+            }
+        } else if response.drag_started_by(PointerButton::Primary) {
+            ui.ctx().send_viewport_cmd(ViewportCommand::StartDrag);
         }
     }
 
@@ -434,7 +480,7 @@ impl ShopApp {
         let tabs = Rect::from_min_size(Pos2::new(full.min.x, top.max.y), Vec2::new(full.width(), 36.0));
         let tree = Rect::from_min_max(Pos2::new(full.min.x, full.max.y - (3.0 * cell.y + 70.0)), full.max);
         let hint = Rect::from_min_max(Pos2::new(full.min.x, tree.min.y - 34.0), Pos2::new(full.max.x, tree.min.y));
-        let inventory_height = if self.game.is_some() { 53.0 } else { 0.0 };
+        let inventory_height = if self.live.game.is_some() { 53.0 } else { 0.0 };
         let inventory = Rect::from_min_max(
             Pos2::new(full.min.x, hint.min.y - inventory_height),
             Pos2::new(full.max.x, hint.min.y),
@@ -442,11 +488,11 @@ impl ShopApp {
         let body = Rect::from_min_max(Pos2::new(full.min.x, tabs.max.y), hint.max);
         style::gradient(&painter, body, style::BODY_TOP, style::BODY_BOTTOM);
 
-        if self.settings.hide_title_bar && self.overlay.is_none() {
+        if self.can_drag_window() {
             // Without Windows' title bar, the empty parts of the top row and the tab strip
             // move the window. The buttons on them are added later and take their clicks.
             let response = ui.interact(top.union(tabs), Id::unique("window_drag"), Sense::click_and_drag());
-            drag_window(ui, &response);
+            self.drag_window(ui, &response);
         }
         action = self.top_row(ui, top).or(action);
         action = self.tabs(ui, tabs).or(action);
@@ -459,13 +505,14 @@ impl ShopApp {
         ui.scope_builder(UiBuilder::new().max_rect(grid), |ui| {
             egui::ScrollArea::vertical()
                 .id_salt(("grid", searching, &self.settings.tab))
+                .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
                 .auto_shrink(false)
                 .show(ui, |ui| {
                     ui.spacing_mut().item_spacing = Vec2::ZERO;
                     action = self.items(ui, cell, col_w, col_gap, gap).or(action.take());
                 });
         });
-        if let Some(game) = &self.game {
+        if let Some(game) = &self.live.game {
             action = self.inventory_row(ui, inventory, margin, game.items.as_deref()).or(action);
         }
         self.key_hint(&painter, hint, margin);
@@ -515,9 +562,8 @@ impl ShopApp {
             self.window_buttons(ui, &painter, Pos2::new(controls_x, y - WINDOW_BUTTON.y / 2.0));
         }
         let gear = Rect::from_center_size(Pos2::new(right - size / 2.0, y), Vec2::splat(size));
-        let columns = gear.translate(Vec2::new(-(size + 10.0), 0.0));
-        let grid = columns.translate(Vec2::new(-(size + 4.0), 0.0));
-        let field = Rect::from_min_max(Pos2::new(left, y - 18.0), Pos2::new(grid.min.x - 10.0, y + 18.0));
+        let layout_button = gear.translate(Vec2::new(-(size + 10.0), 0.0));
+        let field = Rect::from_min_max(Pos2::new(left, y - 18.0), Pos2::new(layout_button.min.x - 10.0, y + 18.0));
 
         self.search_field(ui, &painter, field);
 
@@ -536,18 +582,16 @@ impl ShopApp {
             action = Some(Action::ToggleRecipe);
         }
 
-        let layouts = [
-            (grid, Layout::Grid, self.t("Vista en cuadrícula", "Grid layout")),
-            (columns, Layout::Columns, self.t("Vista en columnas", "Column layout")),
-        ];
-        for (r, layout, tip) in layouts {
-            let active = self.settings.layout == layout;
-            let response = self.square_button(ui, r, tip, active);
-            let color = if active || response.hovered() { style::TAB_TEXT_ACTIVE } else { style::TEXT_DIM };
-            layout_icon(&painter, r.center(), layout, color);
-            if response.on_hover_text(tip).clicked() && !active {
-                action = Some(Action::Layout(layout));
-            }
+        let (next, tip) = match self.settings.layout {
+            Layout::Grid => (Layout::Columns, self.t("Cambiar a columnas", "Switch to columns")),
+            Layout::Columns => (Layout::Grid, self.t("Cambiar a cuadrícula", "Switch to grid")),
+        };
+        let response = self.square_button(ui, layout_button, "toggle-layout", false);
+        let tint = if response.hovered() { style::TAB_TEXT_ACTIVE } else { style::TEXT_DIM };
+        layout_icon(&painter, layout_button.center(), next, tint);
+        response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tip));
+        if response.on_hover_text(tip).clicked() {
+            action = Some(Action::Layout(next));
         }
 
         let response = self.square_button(ui, gear, "settings", false);
@@ -652,9 +696,6 @@ impl ShopApp {
                         }
                     }
                 });
-                if let Some(gsi_action) = self.gsi_controls(ui) {
-                    action = Some(gsi_action);
-                }
                 let mut show = self.settings.show_unreleased;
                 let label = self.t("Mostrar los que aún no salen", "Show the ones not out yet");
                 if ui.checkbox(&mut show, RichText::new(label).font(regular(15.0))).changed() {
@@ -687,8 +728,8 @@ impl ShopApp {
 
                 heading(ui, self.t("Escala", "Scale"));
                 ui.horizontal(|ui| {
-                    for zoom in ZOOMS {
-                        let text = RichText::new(format!("{:.0}%", zoom * 100.0)).font(regular(15.0));
+                    for (percent, zoom) in ZOOMS {
+                        let text = RichText::new(format!("{percent}%")).font(regular(15.0));
                         if ui.selectable_label((self.settings.zoom - zoom).abs() < 0.01, text).clicked() {
                             action = Some(Action::Zoom(zoom));
                         }
@@ -703,7 +744,12 @@ impl ShopApp {
                 if ui.add_enabled(self.overlay.is_none(), checkbox).changed() {
                     action = Some(Action::HideTitleBar(hide));
                 }
-                let mut overlay = self.overlay.is_some();
+                let mut locked = self.settings.lock_position;
+                let label = self.t("Bloquear posición de la ventana", "Lock window position");
+                if ui.checkbox(&mut locked, RichText::new(label).font(regular(15.0))).changed() {
+                    action = Some(Action::LockPosition(locked));
+                }
+                let mut overlay = self.settings.overlay_mode && self.overlay_key.is_some();
                 let label = self.t("Modo overlay", "Overlay mode");
                 let checkbox = egui::Checkbox::new(&mut overlay, RichText::new(label).font(regular(15.0)));
                 let tip = if self.overlay_key.is_some() {
@@ -723,37 +769,6 @@ impl ShopApp {
                 }
             });
         action
-    }
-
-    fn gsi_controls(&self, ui: &mut egui::Ui) -> Option<Action> {
-        if self.gsi.is_err() {
-            ui.label(self.t("No se pudo abrir el puerto local de GSI (47865).",
-                "Could not open the local GSI port (47865)."));
-        } else if self.game.is_some() {
-            if self.settings.only_my_hero && self.my_hero().is_none() {
-                ui.label(self.t("Este héroe no tiene una lista de objetos del evento.",
-                    "This hero has no event item pool."));
-            }
-            return None;
-        }
-        if matches!(self.gsi_config, Ok(true)) {
-            ui.label(self.t("Esperando a Dota con -gamestateintegration.",
-                "Waiting for Dota with -gamestateintegration."));
-            return None;
-        }
-        let button = ui.button(self.t("Instalar configuración de GSI", "Install GSI configuration"));
-        if let Err(err) = &self.gsi_config {
-            let message = match err.kind() {
-                io::ErrorKind::NotFound => self.t("No se encontró la instalación de Dota.",
-                    "Dota's installation could not be found."),
-                io::ErrorKind::AlreadyExists => self.t("Ya existe un archivo GSI de Midway Helper distinto.",
-                    "A different Midway Helper GSI configuration already exists."),
-                _ => self.t("No se pudo escribir la configuración de GSI.",
-                    "Could not write the GSI configuration."),
-            };
-            ui.label(message).on_hover_text(err.to_string());
-        }
-        button.clicked().then_some(Action::InstallGsi)
     }
 
     fn tabs(&self, ui: &egui::Ui, rect: Rect) -> Option<Action> {
@@ -871,7 +886,7 @@ impl ShopApp {
             .iter()
             .flat_map(|t| &t.categories)
             .flat_map(|c| &c.items)
-            .filter(|id| self.visible(id) && seen.insert(id.as_str()) && self.matches(id, query))
+            .filter(|id| self.shop_visible(id) && seen.insert(id.as_str()) && self.matches(id, query))
             .collect();
 
         let width = ui.available_width();
@@ -1085,11 +1100,11 @@ impl ShopApp {
         let note = item.listed_cost > 0 && item.listed_cost != item.cost;
         let extra_line = note || item.unreleased;
         let text_h = name.size().y + 24.0 + if extra_line { 16.0 } else { 0.0 };
-        let can_drag = self.settings.hide_title_bar && self.overlay.is_none();
+        let can_drag = self.can_drag_window();
         let sense = if can_drag { Sense::click_and_drag() } else { Sense::hover() };
         let (rect, response) = ui.allocate_exact_size(Vec2::new(width, text_h.max(icon_size.y) + 28.0), sense);
         if can_drag {
-            drag_window(ui, &response);
+            self.drag_window(ui, &response);
         }
         let painter = ui.painter();
         style::gradient(painter, rect, style::TIP_HEADER_TOP, style::TIP_HEADER_BOTTOM);
@@ -1289,48 +1304,16 @@ fn connector(painter: &Painter, from: Option<Pos2>, icon: Rect) {
 
 /// The next size in [`ZOOMS`] up (`step` 1) or down (-1) from `zoom`, or 100% (0).
 fn step_zoom(zoom: f32, step: i32) -> f32 {
+    let mut sizes = ZOOMS.into_iter().map(|(_, size)| size);
     match step {
-        0 => 1.0,
-        1 => ZOOMS.into_iter().find(|&z| z > zoom + 0.01).unwrap_or(ZOOMS[ZOOMS.len() - 1]),
-        _ => ZOOMS.into_iter().rev().find(|&z| z < zoom - 0.01).unwrap_or(ZOOMS[0]),
+        0 => DEFAULT_ZOOM,
+        1 => sizes.find(|&z| z > zoom + 0.01).unwrap_or(ZOOMS[ZOOMS.len() - 1].1),
+        _ => sizes.rev().find(|&z| z < zoom - 0.01).unwrap_or(ZOOMS[0].1),
     }
 }
 
-/// Moves the window while `response` is dragged, and maximizes or restores it on a
-/// double click, as Windows' title bar does.
-fn drag_window(ui: &egui::Ui, response: &Response) {
-    if response.drag_started_by(PointerButton::Primary) {
-        ui.ctx().send_viewport_cmd(ViewportCommand::StartDrag);
-    }
-    if response.double_clicked() {
-        let maximized = ui.input(|i| i.viewport().maximized.unwrap_or(false));
-        ui.ctx().send_viewport_cmd(ViewportCommand::Maximized(!maximized));
-    }
-}
-
-/// Without Windows' frame the window's edges no longer resize it; these strips along them
-/// do. Added after everything else, so they win over what lies under them.
-fn resize_edges(ui: &egui::Ui, window: Rect) {
-    use egui::{CursorIcon as C, ResizeDirection as D};
-    if ui.input(|i| i.viewport().maximized.unwrap_or(false)) {
-        return;
-    }
-    let (edge, corner) = (5.0, 14.0);
-    let (min, max) = (window.min, window.max);
-    let zones = [
-        (Rect::from_min_max(Pos2::new(min.x, max.y - corner), Pos2::new(min.x + corner, max.y)), D::SouthWest, C::ResizeSouthWest),
-        (Rect::from_min_max(Pos2::new(max.x - corner, max.y - corner), max), D::SouthEast, C::ResizeSouthEast),
-        (Rect::from_min_max(min, Pos2::new(min.x + edge, max.y)), D::West, C::ResizeWest),
-        (Rect::from_min_max(Pos2::new(max.x - edge, min.y), max), D::East, C::ResizeEast),
-        (Rect::from_min_max(Pos2::new(min.x, max.y - edge), max), D::South, C::ResizeSouth),
-        (Rect::from_min_max(min, Pos2::new(max.x, min.y + 3.0)), D::North, C::ResizeNorth),
-    ];
-    for (i, (zone, direction, cursor)) in zones.into_iter().enumerate() {
-        let response = ui.interact(zone, Id::unique(("resize", i)), Sense::drag()).on_hover_cursor(cursor);
-        if response.drag_started_by(PointerButton::Primary) {
-            ui.ctx().send_viewport_cmd(ViewportCommand::BeginResize(direction));
-        }
-    }
+fn shop_lists(id: &str) -> bool {
+    !matches!(id, "item_dagon_2" | "item_dagon_3" | "item_dagon_4" | "item_dagon_5")
 }
 
 /// Dota's « / » button: two chevrons pointing left or right.
@@ -1366,32 +1349,134 @@ fn layout_icon(painter: &Painter, center: Pos2, layout: Layout, color: Color32) 
 
 impl eframe::App for ShopApp {
     fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
-        self.game = self.gsi.as_ref().ok().and_then(gsi::Listener::game);
+        if self.tray.as_ref().is_some_and(crate::tray::Tray::take_reopened)
+            && let Some(overlay) = self.overlay.take()
+        {
+            overlay.stop();
+            ctx.send_viewport_cmd(ViewportCommand::Decorations(!self.settings.hide_title_bar));
+            if self.needs_setup() {
+                self.resize_window(ctx, frame, SETUP_SIZE);
+            }
+            ctx.request_repaint();
+            return;
+        }
+        if self.gsi.is_err() {
+            let now = Instant::now();
+            if now >= self.gsi_retry_at {
+                self.gsi = gsi::Listener::start(ctx, self.gsi_port);
+                self.gsi_retry_at = now + GSI_RETRY_DELAY;
+            }
+            if self.gsi.is_err() {
+                ctx.request_repaint_after(self.gsi_retry_at.saturating_duration_since(now));
+            }
+        }
+        let was_setup = self.needs_setup();
+        self.live = self.gsi.as_ref().map_or_else(|_| gsi::Snapshot::default(), gsi::Listener::snapshot);
+        let needs_setup = self.needs_setup();
+        if needs_setup != was_setup {
+            let size = if needs_setup {
+                SETUP_SIZE
+            } else {
+                let recipe = if self.settings.recipe_panel { self.recipe_width } else { 0.0 };
+                Vec2::new(self.shop_width + recipe, SHOP_HEIGHT)
+            };
+            self.resize_to = None;
+            self.resize_window(ctx, frame, size);
+        }
         if !ctx.input(|i| i.viewport().close_requested()) {
+            if self.settings.overlay_mode && !self.overlay_failed && self.overlay.is_none()
+                && !needs_setup
+                && !self.tray.as_ref().is_some_and(crate::tray::Tray::hidden)
+            {
+                self.start_overlay(ctx, frame);
+            }
             return;
         }
         if self.tray.is_none() {
             self.tray = crate::tray::Tray::attach(frame, ctx, self.settings.lang);
         }
-        if self.tray.as_ref().is_some_and(|tray| !tray.exiting() && tray.prepare_to_hide(self.settings.lang)) {
+        if self.tray.as_ref().is_some_and(|tray| !tray.exiting() && tray.prepare_to_hide()) {
             ctx.send_viewport_cmd(ViewportCommand::CancelClose);
             ctx.send_viewport_cmd(ViewportCommand::Visible(false));
             if let Some(overlay) = self.overlay.take() {
                 overlay.stop();
                 ctx.send_viewport_cmd(ViewportCommand::Decorations(!self.settings.hide_title_bar));
+                if needs_setup {
+                    self.resize_window(ctx, frame, SETUP_SIZE);
+                }
             }
         }
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         if std::mem::take(&mut self.first_frame) {
-            style::dark_title_bar(frame);
+            style::init_native_window(frame);
+            self.tray = crate::tray::Tray::attach(frame, ui.ctx(), self.settings.lang);
+            window::set_position_lock(frame, self.settings.lock_position);
+            window::dock(frame, self.settings.shop_side);
         }
-        let window = ui.max_rect();
         if let Some(size) = self.resize_to.take() {
             ui.ctx().send_viewport_cmd(ViewportCommand::MinInnerSize(MIN_SIZE));
-            ui.ctx().send_viewport_cmd(ViewportCommand::InnerSize(size));
+            self.resize_window(ui.ctx(), frame, size);
         }
+
+        let zoom_step = ui.input(|i| {
+            if !i.modifiers.command {
+                None
+            } else if i.key_pressed(egui::Key::Plus) || i.key_pressed(egui::Key::Equals) {
+                Some(1)
+            } else if i.key_pressed(egui::Key::Minus) {
+                Some(-1)
+            } else if i.key_pressed(egui::Key::Num0) {
+                Some(0)
+            } else {
+                None
+            }
+        });
+        if self.needs_setup() {
+            let area = ui.max_rect();
+            let action = egui::CentralPanel::default().frame(Frame::NONE).show(ui, |ui| {
+                setup::show(ui, self.settings.lang, self.icons.get("_app"),
+                    self.gsi.as_ref().err(), self.gsi_port, &self.gsi_config, self.live.connected, self.dota.status())
+            }).inner;
+            let ctx = ui.ctx().clone();
+            match action {
+                Some(setup::Action::Install) => self.gsi_config = gsi::install_config(self.gsi_port).map(|()| true),
+                Some(setup::Action::Retry) => {
+                    self.gsi = gsi::Listener::start(&ctx, self.gsi_port);
+                    self.gsi_retry_at = Instant::now() + GSI_RETRY_DELAY;
+                }
+                Some(setup::Action::SwitchPort) => {
+                    let port = if self.gsi_port == gsi::PORT { gsi::ALTERNATE_PORT } else { gsi::PORT };
+                    match gsi::Listener::start(&ctx, port).and_then(|listener| {
+                        gsi::install_config(port).map(|()| listener)
+                    }) {
+                        Ok(listener) => {
+                            self.gsi = Ok(listener);
+                            self.gsi_port = port;
+                            self.gsi_config = Ok(true);
+                        }
+                        Err(error) => self.gsi_config = Err(error),
+                    }
+                }
+                None => {}
+            }
+            if self.settings.hide_title_bar || self.overlay.is_some() {
+                let controls = if self.overlay.is_some() { WINDOW_BUTTON.x } else { 2.0 * WINDOW_BUTTON.x + 2.0 };
+                let x = area.right() - controls - 4.0;
+                if self.can_drag_window() {
+                    let top = Rect::from_min_max(area.min, Pos2::new(x, area.top() + WINDOW_BUTTON.y));
+                    let response = ui.interact(top, Id::unique("setup-window-drag"), Sense::drag());
+                    self.drag_window(ui, &response);
+                }
+                self.window_buttons(ui, ui.painter(), Pos2::new(x, area.top()));
+            }
+            if let Some(step) = zoom_step {
+                self.apply(&ctx, frame, Action::Zoom(step_zoom(self.settings.zoom, step)));
+            }
+            return;
+        }
+
         let mut action = None;
         if self.settings.recipe_panel {
             let panel = match self.settings.shop_side {
@@ -1416,28 +1501,11 @@ impl eframe::App for ShopApp {
                 .show(ui, |ui| action = self.shop(ui));
         }
 
-        if self.settings.hide_title_bar && self.overlay.is_none() {
-            resize_edges(ui, window);
-        }
-
-        let (back, escape, find, zoom_step) = ui.input(|i| {
-            let command = i.modifiers.command;
-            let zoom_step = if command && (i.key_pressed(egui::Key::Plus) || i.key_pressed(egui::Key::Equals)) {
-                Some(1)
-            } else if command && i.key_pressed(egui::Key::Minus) {
-                Some(-1)
-            } else if command && i.key_pressed(egui::Key::Num0) {
-                Some(0)
-            } else {
-                None
-            };
-            (
-                i.pointer.button_pressed(PointerButton::Extra1),
-                i.key_pressed(egui::Key::Escape),
-                command && i.key_pressed(egui::Key::F),
-                zoom_step,
-            )
-        });
+        let (back, escape, find) = ui.input(|i| (
+            i.pointer.button_pressed(PointerButton::Extra1),
+            i.key_pressed(egui::Key::Escape),
+            i.modifiers.command && i.key_pressed(egui::Key::F),
+        ));
         if let Some(step) = zoom_step {
             action = Some(Action::Zoom(step_zoom(self.settings.zoom, step)));
         }
@@ -1459,7 +1527,8 @@ impl eframe::App for ShopApp {
 
 fn load_icons(ctx: &egui::Context) -> HashMap<&'static str, TextureHandle> {
     let mut icons = HashMap::new();
-    for &(name, bytes) in ICONS {
+    let brand: (&str, &[u8]) = ("_app", include_bytes!("../assets/midway-helper.png"));
+    for (name, bytes) in ICONS.iter().copied().chain([brand]) {
         let Ok(image) = image::load_from_memory_with_format(bytes, image::ImageFormat::Png) else {
             continue;
         };
@@ -1494,16 +1563,31 @@ fn fold(s: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{fold, step_zoom};
+    use super::{clamp_zoom, fold, shop_lists, step_zoom};
 
     #[test]
     fn zoom_steps_through_the_offered_sizes() {
-        assert_eq!(step_zoom(1.0, 1), 1.1);
-        assert_eq!(step_zoom(1.1, -1), 1.0);
-        assert_eq!(step_zoom(1.5, 1), 1.5);
-        assert_eq!(step_zoom(0.9, -1), 0.9);
+        assert_eq!(step_zoom(0.81, 1), 0.90);
+        assert_eq!(step_zoom(0.90, 1), 1.00);
+        assert_eq!(step_zoom(1.00, 1), 1.10);
+        assert_eq!(step_zoom(1.10, 1), 1.25);
+        assert_eq!(step_zoom(1.25, 1), 1.25);
+        assert_eq!(step_zoom(0.90, -1), 0.81);
+        assert_eq!(step_zoom(0.81, -1), 0.81);
         assert_eq!(step_zoom(1.17, 1), 1.25, "a size set by hand steps to the next offered one");
-        assert_eq!(step_zoom(1.5, 0), 1.0);
+        assert_eq!(step_zoom(1.25, 0), 0.90);
+        assert_eq!(clamp_zoom(1.50), 1.25);
+    }
+
+    #[test]
+    fn shop_lists_only_the_base_dagon() {
+        let db = crate::data::Db::load();
+        assert!(shop_lists("item_dagon"));
+        for level in 2..=5 {
+            let id = format!("item_dagon_{level}");
+            assert!(!shop_lists(&id));
+            assert!(db.items.contains_key(&id));
+        }
     }
 
     #[test]

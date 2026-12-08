@@ -16,7 +16,11 @@ use windows_sys::Win32::{
     },
 };
 
-use crate::{keys::ShopKey, settings::Side};
+use crate::{
+    keys::ShopKey,
+    settings::Side,
+    window::{rect as window_rect, shop_top},
+};
 
 const TIMER: usize = 1;
 const POLL_MS: u32 = 15;
@@ -30,6 +34,7 @@ struct NativeOverlay {
     window: Cell<HWND>,
     key: ShopKey,
     side: Cell<Side>,
+    position: Cell<Option<POINT>>,
     state: Cell<State>,
 }
 
@@ -63,6 +68,7 @@ impl Overlay {
             window: Cell::new(window),
             key,
             side: Cell::new(side),
+            position: Cell::new(None),
             state: Cell::new(State::default()),
         }));
         // SAFETY: this runs on the helper's UI thread. The box stays at the same address
@@ -78,8 +84,39 @@ impl Overlay {
         Ok(overlay)
     }
 
-    pub fn set_side(&self, side: Side) {
+    pub fn set_side(&self, side: Side) -> bool {
         self.0.side.set(side);
+        self.0.position.set(None);
+        let state = self.0.state.get();
+        state.shown && self.0.show(state.game)
+    }
+
+    pub fn move_by(&self, dx: i32, dy: i32) {
+        let state = self.0.state.get();
+        let window = self.0.window.get();
+        let Some(bounds) = window_rect(window) else {
+            return;
+        };
+        let position = POINT {
+            x: bounds.left + dx,
+            y: bounds.top + dy,
+        };
+        // SAFETY: move only the helper window. Dota retains keyboard focus.
+        if unsafe {
+            SetWindowPos(
+                window,
+                0,
+                position.x,
+                position.y,
+                0,
+                0,
+                SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+            )
+        } != 0
+            && state.placement.is_some()
+        {
+            self.0.position.set(Some(position));
+        }
     }
 
     pub fn stop(self) {
@@ -183,12 +220,18 @@ impl NativeOverlay {
             return false;
         };
         let width = (panel.right - panel.left).min(area.right - area.left);
-        let height = (panel.bottom - panel.top).min(area.bottom - area.top);
+        let top = shop_top(area);
+        let height = (panel.bottom - panel.top).min(area.bottom - top);
         let x = match self.side.get() {
             Side::Left => area.left,
             Side::Right => area.right - width,
         };
-        let y = area.top + (area.bottom - area.top - height) / 2;
+        let (x, y) = self.position.get().map_or((x, top), |position| {
+            (
+                position.x.clamp(area.left, area.right - width),
+                position.y.clamp(area.top, area.bottom - height),
+            )
+        });
         // SAFETY: only our live window changes. SWP_NOACTIVATE leaves Dota in the foreground.
         unsafe {
             let window = self.window.get();
@@ -279,17 +322,6 @@ fn dota_thread(window: HWND) -> Option<u32> {
         let name = Path::new(&path).file_name()?.to_str()?;
         name.eq_ignore_ascii_case("dota2.exe").then_some(thread)
     }
-}
-
-fn window_rect(window: HWND) -> Option<RECT> {
-    let mut bounds = RECT {
-        left: 0,
-        top: 0,
-        right: 0,
-        bottom: 0,
-    };
-    // SAFETY: GetWindowRect writes to the provided RECT.
-    (unsafe { GetWindowRect(window, &mut bounds) } != 0).then_some(bounds)
 }
 
 fn client_bounds(window: HWND) -> Option<RECT> {
