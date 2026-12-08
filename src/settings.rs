@@ -46,7 +46,7 @@ pub struct Settings {
     pub layout: Layout,
     /// Whether the recipe panel is open beside the shop.
     pub recipe_panel: bool,
-    /// Show the items that are in the game files but not out yet.
+    /// Show the event's items that are in its files but have not been seen in matches.
     pub show_unreleased: bool,
     /// Show only what the hero being played can get, once that hero is known.
     pub only_my_hero: bool,

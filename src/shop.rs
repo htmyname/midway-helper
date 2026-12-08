@@ -242,11 +242,11 @@ impl ShopApp {
         fold(&item.name_es).contains(query) || fold(&item.name_en).contains(query)
     }
 
-    /// Items not out yet are left out unless the player asked to see them, and so is
-    /// what the hero being played cannot get, when the player asked for that.
+    /// The event's unconfirmed items are left out unless the player asked to see them,
+    /// and so is what the hero being played cannot get, when the player asked for that.
     fn visible(&self, id: &str) -> bool {
         let Some(item) = self.db.items.get(id) else { return false };
-        (self.settings.show_unreleased || !item.unreleased)
+        (self.settings.show_unreleased || !item.unconfirmed())
             && (!self.settings.only_my_hero || self.my_hero().is_none_or(|h| h.items.contains(id)))
     }
 
@@ -636,7 +636,6 @@ impl ShopApp {
         let tabs = Rect::from_min_size(Pos2::new(full.min.x, top.max.y), Vec2::new(full.width(), tabs_h));
         let tree = Rect::from_min_max(Pos2::new(full.min.x, full.max.y - tree_h), full.max);
         let hint = Rect::from_min_max(Pos2::new(full.min.x, tree.min.y - hint_h), Pos2::new(full.max.x, tree.min.y));
-        let inventory_height = if self.live.game.is_some() { 53.0 } else { 0.0 };
         // Tall enough for the fullest tab, so no tab needs to scroll.
         let items_h = self
             .db
@@ -644,11 +643,7 @@ impl ShopApp {
             .iter()
             .map(|tab| self.tab_height(&painter, tab, cell, full.width() - 2.0 * margin))
             .fold(0.0, f32::max);
-        self.content_height = top_h + tabs_h + grid_pad + items_h + inventory_height + hint_h + tree_h;
-        let inventory = Rect::from_min_max(
-            Pos2::new(full.min.x, hint.min.y - inventory_height),
-            Pos2::new(full.max.x, hint.min.y),
-        );
+        self.content_height = top_h + tabs_h + grid_pad + items_h + hint_h + tree_h;
         let body = Rect::from_min_max(Pos2::new(full.min.x, tabs.max.y), hint.max);
         style::gradient(&painter, body, style::BODY_TOP, style::BODY_BOTTOM);
 
@@ -663,7 +658,7 @@ impl ShopApp {
 
         let grid = Rect::from_min_max(
             Pos2::new(body.min.x + margin, body.min.y + 12.0),
-            Pos2::new(body.max.x - margin, inventory.min.y),
+            Pos2::new(body.max.x - margin, hint.min.y),
         );
         let searching = !self.search.trim().is_empty();
         ui.scope_builder(UiBuilder::new().max_rect(grid), |ui| {
@@ -676,9 +671,6 @@ impl ShopApp {
                     action = self.items(ui, cell, col_w, col_gap, gap).or(action.take());
                 });
         });
-        if let Some(game) = &self.live.game {
-            action = self.inventory_row(ui, inventory, margin, game.items.as_deref()).or(action);
-        }
         action = self.status_line(ui, hint, margin).or(action);
         action = self.tree(ui, tree, cell).or(action);
 
@@ -857,8 +849,12 @@ impl ShopApp {
                     }
                 });
                 let mut show = self.settings.show_unreleased;
-                let label = self.t("Mostrar los que aún no salen", "Show the ones not out yet");
-                if ui.checkbox(&mut show, RichText::new(label).font(regular(15.0))).changed() {
+                let label = self.t("Mostrar objetos del evento sin confirmar", "Show unconfirmed event items");
+                let tip = self.t(
+                    "Objetos que están en los archivos del evento pero que no se han visto en las partidas: objetos de héroe, versiones del evento de objetos de Dota y otros.",
+                    "Items in the event's files that have not been seen in matches: hero items, event versions of Dota items and others.",
+                );
+                if ui.checkbox(&mut show, RichText::new(label).font(regular(15.0))).on_hover_text(tip).changed() {
                     action = Some(Action::ShowUnreleased(show));
                 }
                 ui.separator();
@@ -915,8 +911,8 @@ impl ShopApp {
                 let label = self.t("Modo overlay", "Overlay mode");
                 let checkbox = egui::Checkbox::new(&mut overlay, RichText::new(label).font(regular(15.0)));
                 let tip = if self.overlay_key.is_some() {
-                    self.t("En Dota sin bordes, pulsa la tecla de tienda para mostrar u ocultar el panel.",
-                        "In borderless Dota, press your shop key to show or hide the panel.")
+                    self.t("En Dota sin bordes, pulsa la tecla de tienda para mostrar u ocultar el panel. Un clic fuera del panel lo oculta, como la tienda de Dota.",
+                        "In borderless Dota, press your shop key to show or hide the panel. A click outside the panel hides it, as with Dota's shop.")
                 } else {
                     self.t("Asigna en Dota una tecla de tienda compatible y vuelve a abrir Midway Helper.",
                         "Set a supported shop key in Dota and reopen Midway Helper.")
@@ -1102,46 +1098,6 @@ impl ShopApp {
             let min = rect.min + Vec2::new((k % 8) as f32 * (cell.x + gap), (k / 8) as f32 * (cell.y + gap));
             if self.tile(ui, Rect::from_min_size(min, cell), id, ("found", k)) {
                 action = Some(Action::Select(id.clone()));
-            }
-        }
-        action
-    }
-
-    fn inventory_row(&self, ui: &egui::Ui, rect: Rect, margin: f32, items: Option<&[String]>) -> Option<Action> {
-        let painter = ui.painter();
-        let left = rect.min.x + margin;
-        painter.hline(rect.x_range(), rect.min.y, Stroke::new(1.0, style::BORDER_BASIC));
-        painter.text(Pos2::new(left, rect.min.y + 3.0), Align2::LEFT_TOP,
-            self.t("Inventario", "Inventory"), semibold(13.0), style::HEADER);
-        let items = match items {
-            Some(items) if !items.is_empty() => items,
-            other => {
-                let label = if other.is_some() {
-                    self.t("Vacío", "Empty")
-                } else {
-                    self.t("Dota aún no envía tus objetos", "Dota has not sent your items yet")
-                };
-                painter.text(Pos2::new(left, rect.min.y + 23.0), Align2::LEFT_TOP,
-                    label, regular(15.0), style::TEXT_DIM);
-                return None;
-            }
-        };
-        let gap = 4.0;
-        let room = rect.width() - 2.0 * margin;
-        let width = ((room + gap) / items.len() as f32 - gap).min(43.0);
-        let size = Vec2::new(width, width * ICON_RATIO);
-        let mut action = None;
-        for (index, id) in items.iter().enumerate() {
-            let pos = Pos2::new(left + index as f32 * (width + gap), rect.min.y + 19.0);
-            let slot = Rect::from_min_size(pos, size);
-            if self.db.items.contains_key(id) {
-                if self.tile(ui, slot, id, ("inventory", index)) {
-                    action = Some(Action::Select(id.clone()));
-                }
-            } else {
-                self.paint_icon(painter, slot, id);
-                let name = id.strip_prefix("item_").unwrap_or(id).replace('_', " ");
-                ui.interact(slot, Id::unique(("inventory-unknown", index)), Sense::hover()).on_hover_text(name);
             }
         }
         action

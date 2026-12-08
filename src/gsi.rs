@@ -1,7 +1,6 @@
 //! Receives Dota's local Game State Integration snapshots.
 
 use std::{
-    collections::HashMap,
     fs::{self, OpenOptions},
     io::{self, Read, Write},
     path::PathBuf,
@@ -27,9 +26,6 @@ const CONFIG: &str = include_str!("../tools/gamestate_integration_midway_helper.
 #[derive(Debug, PartialEq, Eq)]
 pub struct LiveGame {
     pub hero: String,
-    /// Main slots, backpack, neutral and teleport slots in that order. Duplicates occupy
-    /// separate slots. None means the client did not report the inventory.
-    pub items: Option<Vec<String>>,
 }
 
 #[derive(Deserialize)]
@@ -38,7 +34,6 @@ struct Packet {
     map: Option<Map>,
     player: Option<Player>,
     hero: Option<Hero>,
-    items: Option<HashMap<String, Option<Slot>>>,
 }
 
 #[derive(Deserialize)]
@@ -62,11 +57,6 @@ struct Hero {
     name: Option<String>,
 }
 
-#[derive(Deserialize)]
-struct Slot {
-    name: Option<String>,
-}
-
 impl Packet {
     fn live_game(self) -> Option<LiveGame> {
         // Spectator packets are grouped by team and don't have a local playing hero.
@@ -85,15 +75,9 @@ impl Packet {
         {
             return None;
         }
-        let items = self.items.map(|mut slots| {
-            (0..9)
-                .map(|i| format!("slot{i}"))
-                .chain(["neutral0".to_owned(), "teleport0".to_owned()])
-                .filter_map(|key| slots.remove(&key).flatten()?.name)
-                .filter(|name| name.starts_with("item_"))
-                .collect()
-        });
-        Some(LiveGame { hero, items })
+        // The items Dota also sends (the configuration asks for them, and stays as it was
+        // so existing installs keep matching) are not used: the game shows them already.
+        Some(LiveGame { hero })
     }
 }
 
@@ -321,7 +305,7 @@ mod tests {
     }
 
     #[test]
-    fn handles_live_updates_and_clears_the_inventory_when_the_match_ends() {
+    fn handles_live_updates_and_clears_the_hero_when_the_match_ends() {
         let server = Server::http(("127.0.0.1", 0)).unwrap();
         let address = server.server_addr().to_ip().unwrap();
         let listener = Listener::serve(server, egui::Context::default()).unwrap();
@@ -349,19 +333,7 @@ mod tests {
             )
             .starts_with("HTTP/1.1 200")
         );
-        wait_for(&listener, |game| {
-            game.is_some_and(|game| {
-                game.hero == "npc_dota_hero_hoodwink"
-                    && game.items.as_deref().unwrap()
-                        == [
-                            "item_blades_of_attack",
-                            "item_blades_of_attack",
-                            "item_branches",
-                            "item_broom_handle",
-                            "item_tpscroll",
-                        ]
-            })
-        });
+        wait_for(&listener, |game| game.is_some_and(|game| game.hero == "npc_dota_hero_hoodwink"));
 
         assert!(
             post(
@@ -376,11 +348,7 @@ mod tests {
             )
             .starts_with("HTTP/1.1 200")
         );
-        wait_for(&listener, |game| {
-            game.is_some_and(|game| {
-                game.hero == "npc_dota_hero_techies" && game.items.as_deref() == Some(&[])
-            })
-        });
+        wait_for(&listener, |game| game.is_some_and(|game| game.hero == "npc_dota_hero_techies"));
         assert!(
             post(
                 address,

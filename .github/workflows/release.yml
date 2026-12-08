@@ -140,6 +140,8 @@ jobs:
             $body += "This build is unsigned, so Windows SmartScreen may warn about it: choose **More info**, then **Run anyway**.`n"
           }
           $body += "`nBuilt from source by GitHub Actions, with [build provenance](https://github.com/$env:GITHUB_REPOSITORY/attestations).`n"
+          # SignPath asks for this label on every download page.
+          $body += "`n[Code signing policy](https://github.com/$env:GITHUB_REPOSITORY/blob/main/CODE_SIGNING.md)`n"
           $body += "`n**SHA-256**`n``$env:SHA256```n"
           Set-Content -Path release-notes.md -Value $body -Encoding utf8
           gh release create $env:GITHUB_REF_NAME $env:FILE --verify-tag --title "Midway Helper $env:VERSION" --notes-file release-notes.md

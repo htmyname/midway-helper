@@ -10,7 +10,7 @@ use windows_sys::Win32::{
         OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
     },
     UI::{
-        Input::KeyboardAndMouse::GetAsyncKeyState,
+        Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON},
         Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass},
         WindowsAndMessaging::*,
     },
@@ -50,6 +50,8 @@ struct State {
     game: HWND,
     key: i32,
     down: bool,
+    /// Whether the primary mouse button was down at the last poll.
+    clicking: bool,
     shown: bool,
     placement: Option<Placement>,
 }
@@ -207,17 +209,37 @@ impl NativeOverlay {
                     state.game = foreground;
                     state.key = self.key.virtual_key(thread);
                     state.down = key_down(state.key);
+                    state.clicking = key_down(i32::from(primary_button()));
                 }
             }
-        } else if state.key != 0 && new_press(&mut state.down, key_down(state.key)) {
-            if state.shown {
+        } else {
+            let button = primary_button();
+            let click = new_press(&mut state.clicking, key_down(i32::from(button)));
+            if state.key != 0 && new_press(&mut state.down, key_down(state.key)) {
+                if state.shown {
+                    self.hide();
+                    state.shown = false;
+                } else {
+                    state.shown = self.show(state.game);
+                }
+            } else if click && state.shown && state.key != i32::from(button) && !self.cursor_over() {
+                // Like Dota's shop, a click anywhere else in the game closes the panel.
                 self.hide();
                 state.shown = false;
-            } else {
-                state.shown = self.show(state.game);
             }
         }
         self.state.set(state);
+    }
+
+    /// Whether the mouse pointer is over the panel, including its open menus and
+    /// tooltips, which egui draws inside the same window.
+    fn cursor_over(&self) -> bool {
+        let mut cursor = POINT { x: 0, y: 0 };
+        // SAFETY: GetCursorPos writes to a caller-owned POINT.
+        if unsafe { GetCursorPos(&mut cursor) } == 0 {
+            return true;
+        }
+        window_rect(self.window.get()).is_some_and(|bounds| contains(bounds, cursor))
     }
 
     fn show(&self, game: HWND) -> bool {
@@ -301,6 +323,17 @@ fn key_down(key: i32) -> bool {
     key != 0 && unsafe { GetAsyncKeyState(key) } < 0
 }
 
+/// The button that clicks: the left one, or the right one when the buttons are swapped
+/// in Windows for left-handed use. GetAsyncKeyState reads the physical buttons.
+fn primary_button() -> u16 {
+    // SAFETY: GetSystemMetrics only reads a system setting.
+    if unsafe { GetSystemMetrics(SM_SWAPBUTTON) } != 0 { VK_RBUTTON } else { VK_LBUTTON }
+}
+
+fn contains(bounds: RECT, point: POINT) -> bool {
+    (bounds.left..bounds.right).contains(&point.x) && (bounds.top..bounds.bottom).contains(&point.y)
+}
+
 fn new_press(previous: &mut bool, down: bool) -> bool {
     !std::mem::replace(previous, down) && down
 }
@@ -359,6 +392,15 @@ mod tests {
     use super::*;
     use std::ptr::null;
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::VK_F4;
+
+    #[test]
+    fn a_click_is_inside_only_within_the_panel() {
+        let panel = RECT { left: 100, top: 50, right: 400, bottom: 900 };
+        assert!(contains(panel, POINT { x: 100, y: 50 }));
+        assert!(contains(panel, POINT { x: 399, y: 899 }));
+        assert!(!contains(panel, POINT { x: 400, y: 500 }), "the right edge is outside");
+        assert!(!contains(panel, POINT { x: 250, y: 49 }));
+    }
 
     #[test]
     fn held_key_toggles_once_per_press() {

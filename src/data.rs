@@ -27,6 +27,9 @@ pub struct Item {
     /// In the game files but not out yet (no image anywhere in the game).
     #[serde(default)]
     pub unreleased: bool,
+    /// Defined in the event's own item scripts rather than Dota's.
+    #[serde(default)]
+    pub event_item: bool,
     pub recipes: Vec<Recipe>,
     pub used_in: Vec<String>,
 }
@@ -81,9 +84,31 @@ impl Db {
     }
 }
 
+impl Item {
+    /// The event's own items other than antiques: hero items, event versions of Dota
+    /// items, and a few more. They are in the event's files, but players have not been
+    /// seen getting them, so they stay hidden until asked for.
+    pub fn unconfirmed(&self) -> bool {
+        self.unreleased || (self.event_item && !self.antique)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::Db;
+
+    #[test]
+    fn unconfirmed_event_items_are_hidden_apart_and_needed_by_nothing_shown() {
+        let db = Db::load();
+        let hidden: Vec<_> = db.items.iter().filter(|(_, i)| i.unconfirmed()).map(|(id, _)| id).collect();
+        assert_eq!(hidden.len(), 16);
+        assert!(db.items.values().filter(|i| i.antique).all(|i| !i.unconfirmed()));
+        for (id, item) in db.items.iter().filter(|(_, i)| !i.unconfirmed()) {
+            for part in item.recipes.iter().flat_map(|r| &r.components) {
+                assert!(!db.items[part].unconfirmed(), "{id} needs the hidden {part}");
+            }
+        }
+    }
 
     #[test]
     fn heroes_get_their_own_items_and_every_part() {
