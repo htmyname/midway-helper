@@ -2,7 +2,10 @@
 
 use std::{
     slice,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
     thread,
     time::Duration,
 };
@@ -29,18 +32,32 @@ struct Process {
     command_line: Option<String>,
 }
 
-pub struct Monitor(Arc<Mutex<Status>>);
+/// Asks Windows every few seconds how Dota was launched, but only while the answer is
+/// on screen: the connection screen and the shop's status line, before a hero is known.
+pub struct Monitor {
+    status: Arc<Mutex<Status>>,
+    active: Arc<AtomicBool>,
+    thread: Option<thread::Thread>,
+}
 
 impl Monitor {
     pub fn start(ctx: &egui::Context) -> Self {
         let status = Arc::new(Mutex::new(Status::Unknown));
         let shared = Arc::downgrade(&status);
+        let active = Arc::new(AtomicBool::new(true));
+        let wanted = Arc::clone(&active);
         let ctx = ctx.clone();
-        let _ = thread::Builder::new()
+        let thread = thread::Builder::new()
             .name("dota-status".into())
             .spawn(move || {
                 let mut connection = None;
                 while shared.strong_count() > 0 {
+                    if !wanted.load(Ordering::Relaxed) {
+                        // Nothing shows the status: release WMI and wait to be woken.
+                        connection = None;
+                        thread::park_timeout(Duration::from_secs(3));
+                        continue;
+                    }
                     if connection.is_none() {
                         connection = wmi::WMIConnection::new().ok();
                     }
@@ -61,14 +78,26 @@ impl Monitor {
                     }
                     drop(current);
                     drop(status);
-                    thread::sleep(Duration::from_secs(3));
+                    thread::park_timeout(Duration::from_secs(3));
                 }
-            });
-        Self(status)
+            })
+            .ok()
+            .map(|handle| handle.thread().clone());
+        Self { status, active, thread }
+    }
+
+    /// Starts or stops the checks. Starting wakes the checker, so the status is fresh.
+    pub fn set_active(&self, active: bool) {
+        if !self.active.swap(active, Ordering::Relaxed)
+            && active
+            && let Some(thread) = &self.thread
+        {
+            thread.unpark();
+        }
     }
 
     pub fn status(&self) -> Status {
-        *self.0.lock().unwrap()
+        *self.status.lock().unwrap()
     }
 }
 

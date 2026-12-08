@@ -4,8 +4,6 @@ use std::{fs, path::PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-pub const DEFAULT_ZOOM: f32 = 0.90;
-
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Lang {
@@ -29,6 +27,15 @@ pub enum Layout {
     Columns,
 }
 
+/// Where the window was last left, in screen pixels. Both side edges are kept so the
+/// window stays against the shop's side when its width changes with the recipe panel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WindowPosition {
+    pub left: i32,
+    pub top: i32,
+    pub right: i32,
+}
+
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -49,8 +56,10 @@ pub struct Settings {
     pub lock_position: bool,
     /// Arm the shop hotkey once the connection screen is cleared.
     pub overlay_mode: bool,
-    /// Physical scale as a factor, so saved sizes survive changes to the menu labels.
-    pub zoom: f32,
+    /// Size of the shop's icons, in percent of the size Dota draws its own shop icons at.
+    pub scale: u32,
+    /// Where the window was left, on any monitor. None until it has been placed once.
+    pub window: Option<WindowPosition>,
 }
 
 impl Default for Settings {
@@ -66,7 +75,8 @@ impl Default for Settings {
             hide_title_bar: false,
             lock_position: true,
             overlay_mode: true,
-            zoom: DEFAULT_ZOOM,
+            scale: 100,
+            window: None,
         }
     }
 }

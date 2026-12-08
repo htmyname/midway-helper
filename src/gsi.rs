@@ -5,7 +5,10 @@ use std::{
     fs::{self, OpenOptions},
     io::{self, Read, Write},
     path::PathBuf,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
     thread,
     time::{Duration, Instant},
 };
@@ -102,6 +105,8 @@ pub struct Snapshot {
 
 pub struct Listener {
     current: Arc<Mutex<Snapshot>>,
+    /// Cleared when the server stops on an error, so the app can open a new one.
+    running: Arc<AtomicBool>,
 }
 
 impl Listener {
@@ -114,6 +119,8 @@ impl Listener {
     fn serve(server: Server, ctx: egui::Context) -> io::Result<Self> {
         let current = Arc::new(Mutex::new(Snapshot::default()));
         let state = Arc::downgrade(&current);
+        let running = Arc::new(AtomicBool::new(true));
+        let alive = Arc::clone(&running);
         thread::Builder::new()
             .name("dota-gsi".into())
             .spawn(move || {
@@ -122,6 +129,7 @@ impl Listener {
                     let request = match server.recv_timeout(Duration::from_millis(500)) {
                         Ok(request) => request,
                         Err(_) => {
+                            alive.store(false, Ordering::Relaxed);
                             if let Some(state) = state.upgrade() {
                                 update(&state, false, None, &ctx);
                             }
@@ -138,7 +146,12 @@ impl Listener {
                     }
                 }
             })?;
-        Ok(Self { current })
+        Ok(Self { current, running })
+    }
+
+    /// False once the server has stopped on an error; it does not restart by itself.
+    pub fn is_running(&self) -> bool {
+        self.running.load(Ordering::Relaxed)
     }
 
     pub fn snapshot(&self) -> Snapshot {

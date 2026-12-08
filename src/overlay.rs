@@ -119,6 +119,12 @@ impl Overlay {
         }
     }
 
+    /// True once Dota has had the foreground: from then on the overlay places the window
+    /// over the game and keeps its normal place to restore later.
+    pub fn engaged(&self) -> bool {
+        self.0.state.get().placement.is_some()
+    }
+
     pub fn stop(self) {
         self.0.restore(self.0.state.get().placement);
     }

@@ -14,19 +14,63 @@ use eframe::egui::{
 use crate::{
     data::{Category, Db, Hero, ICONS, Item, Tab, Text},
     gsi,
-    settings::{DEFAULT_ZOOM, Lang, Layout, Settings, Side},
+    settings::{Lang, Layout, Settings, Side},
     setup, window,
     style::{self, bold, regular, semibold, spaced},
 };
 
 /// The smallest window the shop fits in, in unscaled interface points.
 pub const MIN_SIZE: Vec2 = Vec2::new(400.0, 520.0);
-/// The sizes offered in the settings; Ctrl + and Ctrl - step through them.
-const ZOOMS: [(u32, f32); 5] = [(90, 0.81), (100, DEFAULT_ZOOM), (110, 1.00), (125, 1.10), (150, 1.25)];
+/// The scales offered in the settings, in percent of Dota's own shop icons; Ctrl + and
+/// Ctrl - step through them.
+const SCALES: [u32; 5] = [90, 100, 110, 125, 150];
+/// Dota draws its shop icons 60 px wide on a 1600 px tall game, and scales them with the
+/// game's height (measured on a 2560x1600 screenshot).
+const DOTA_ICON_FRACTION: f32 = 60.0 / 1600.0;
+/// Dota's shop runs from 54 px to 1293 px down a 1600 px tall game. The window is never
+/// taller, so it does not cover the minimap, the hero's portrait or the stash.
+const DOTA_SHOP_HEIGHT_FRACTION: f32 = (1293.0 - 54.0) / 1600.0;
+/// The shop grid: margins, the gap between the two category columns, the gap between icons.
+const GRID_MARGIN: f32 = 16.0;
+const GRID_COLUMN_GAP: f32 = 22.0;
+const GRID_GAP: f32 = 5.0;
 const GSI_RETRY_DELAY: Duration = Duration::from_secs(2);
+/// A moved window is saved once it has stayed put this long.
+const POSITION_SAVE_DELAY: Duration = Duration::from_secs(1);
 
-pub fn clamp_zoom(zoom: f32) -> f32 {
-    if zoom.is_finite() { zoom.clamp(ZOOMS[0].1, ZOOMS[ZOOMS.len() - 1].1) } else { DEFAULT_ZOOM }
+fn clamp_scale(scale: u32) -> u32 {
+    scale.clamp(SCALES[0], SCALES[SCALES.len() - 1])
+}
+
+/// The interface zoom at which the shop's icons are `scale` percent of the size Dota
+/// draws its shop icons at, in a game `reference_px` tall, with `pixels_per_point` pixels
+/// to the point before zooming. Without a height, `scale` percent of the plain size.
+pub fn zoom_for(scale: u32, reference_px: Option<f32>, pixels_per_point: f32) -> f32 {
+    let scale = clamp_scale(scale) as f32 / 100.0;
+    let zoom = match reference_px.filter(|height| *height > 0.0) {
+        Some(height) => {
+            let icon_px = DOTA_ICON_FRACTION * height;
+            scale * icon_px / (grid_cell(SHOP_WIDTH).1.x * pixels_per_point.max(0.5))
+        }
+        None => scale,
+    };
+    if zoom.is_finite() { zoom.clamp(0.4, 3.0) } else { 1.0 }
+}
+
+/// The tallest the window may be, in interface points at `zoom`: the height of Dota's
+/// shop in a game `reference_px` tall.
+pub fn max_height(reference_px: Option<f32>, pixels_per_point_at_zoom: f32) -> f32 {
+    reference_px.map_or(f32::INFINITY, |height| {
+        DOTA_SHOP_HEIGHT_FRACTION * height / pixels_per_point_at_zoom.max(0.1)
+    })
+}
+
+/// The width of a category column and the size of an icon, in a shop `width` wide: two
+/// columns of categories, four icons to a row, as in Dota.
+fn grid_cell(width: f32) -> (f32, Vec2) {
+    let col_w = ((width - 2.0 * GRID_MARGIN - GRID_COLUMN_GAP) / 2.0).floor();
+    let cell_w = ((col_w - 3.0 * GRID_GAP) / 4.0).floor();
+    (col_w, Vec2::new(cell_w, (cell_w * ICON_RATIO).round()))
 }
 
 /// Default widths of the shop and of the recipe panel beside it.
@@ -62,7 +106,9 @@ enum Action {
     HideTitleBar(bool),
     LockPosition(bool),
     ToggleOverlay,
-    Zoom(f32),
+    Scale(u32),
+    /// Back from browsing to the connection screen.
+    ShowConnection,
 }
 
 pub struct ShopApp {
@@ -86,6 +132,13 @@ pub struct ShopApp {
     gsi_config: io::Result<bool>,
     dota: crate::dota_status::Monitor,
     live: gsi::Snapshot,
+    /// The shop is open without a hero: chosen on the connection screen, or kept after a
+    /// match ends so the shop does not turn back into the connection screen.
+    browsing: bool,
+    /// Whether the connection screen was showing last frame, to resize on a change.
+    setup_shown: bool,
+    /// When the window last moved, until that position is saved.
+    position_changed: Option<Instant>,
     /// Put the cursor in the search box on the next frame.
     focus_search: bool,
     first_frame: bool,
@@ -96,6 +149,14 @@ pub struct ShopApp {
     /// After a zoom change, the window's size to keep in points, so it grows or shrinks
     /// with the interface. Sent on the next frame, once the new zoom is in effect.
     resize_to: Option<Vec2>,
+    /// The game's height in pixels and the screen's pixels per point, from the last
+    /// frame; they set the zoom and the tallest the window may be.
+    reference_px: Option<f32>,
+    native_ppp: f32,
+    /// The height the shop needs to show every tab without scrolling, in points.
+    content_height: f32,
+    /// The last height asked of Windows, so a height it cannot give is not asked again.
+    requested_height: Option<f32>,
 }
 
 impl ShopApp {
@@ -106,10 +167,12 @@ impl ShopApp {
         shop_key: Option<String>,
         selected: Option<String>,
         hero: Option<String>,
+        zoom: f32,
     ) -> Self {
         style::install(&cc.egui_ctx);
-        settings.zoom = clamp_zoom(settings.zoom);
-        cc.egui_ctx.set_zoom_factor(settings.zoom);
+        settings.scale = clamp_scale(settings.scale);
+        // main works the zoom out before the window exists; the first frame refines it.
+        cc.egui_ctx.set_zoom_factor(zoom);
         // The app handles Ctrl + and Ctrl - itself, to keep the window in step and save it.
         cc.egui_ctx.options_mut(|o| o.zoom_with_keyboard = false);
         if !db.shop.iter().any(|t| t.id == settings.tab) {
@@ -131,18 +194,26 @@ impl ShopApp {
             overlay: None,
             overlay_failed: false,
             tray: None,
-            manual_hero: hero,
+            manual_hero: hero.clone(),
             gsi: gsi::Listener::start(&cc.egui_ctx, gsi_port),
             gsi_port,
             gsi_retry_at: Instant::now() + GSI_RETRY_DELAY,
             gsi_config: Ok(gsi_configured.is_some()),
             dota: crate::dota_status::Monitor::start(&cc.egui_ctx),
             live: gsi::Snapshot::default(),
+            browsing: false,
+            // main sizes the first window for the connection screen unless --hero is given.
+            setup_shown: hero.is_none(),
+            position_changed: None,
             focus_search: true,
             first_frame: true,
             shop_width: SHOP_WIDTH,
             recipe_width: RECIPE_WIDTH,
             resize_to: None,
+            reference_px: None,
+            native_ppp: 1.0,
+            content_height: SHOP_HEIGHT,
+            requested_height: None,
         }
     }
 
@@ -245,23 +316,16 @@ impl ShopApp {
                 self.settings.shop_side = side;
                 let overlay_positioned = self.overlay.as_ref().is_some_and(|overlay| overlay.set_side(side));
                 if self.settings.lock_position && !overlay_positioned {
-                    window::dock(frame, side);
+                    // Stay on the monitor the window is on, which may not be Dota's.
+                    window::dock(frame, side, false);
                 }
             }
             Action::Layout(layout) => self.settings.layout = layout,
             Action::ShowUnreleased(show) => self.settings.show_unreleased = show,
             Action::OnlyMyHero(only) => self.settings.only_my_hero = only,
-            Action::Zoom(zoom) => {
-                let zoom = clamp_zoom(zoom);
-                let (inner, full) = ctx.input(|i| {
-                    let v = i.viewport();
-                    (v.inner_rect, v.maximized.unwrap_or(false) || v.fullscreen.unwrap_or(false))
-                });
-                ctx.set_zoom_factor(zoom);
-                self.settings.zoom = zoom;
-                if !full {
-                    self.resize_to = inner.map(|r| r.size());
-                }
+            Action::Scale(scale) => {
+                self.settings.scale = clamp_scale(scale);
+                self.set_zoom(ctx, zoom_for(self.settings.scale, self.reference_px, self.native_ppp));
             }
             Action::HideTitleBar(hide) => {
                 self.settings.hide_title_bar = hide;
@@ -285,6 +349,10 @@ impl ShopApp {
                 self.settings.recipe_panel = !self.settings.recipe_panel;
                 self.resize_for_recipe(ctx, frame);
             }
+            Action::ShowConnection => {
+                self.browsing = false;
+                return;
+            }
         }
         self.settings.save();
     }
@@ -304,8 +372,52 @@ impl ShopApp {
         window::resize_client(frame, width_px, None, self.settings.shop_side);
     }
 
+    /// Changes the zoom and keeps the window's size in points, so it grows or shrinks
+    /// with the interface.
+    fn set_zoom(&mut self, ctx: &egui::Context, zoom: f32) {
+        let (inner, full) = ctx.input(|i| {
+            let v = i.viewport();
+            (v.inner_rect, v.maximized.unwrap_or(false) || v.fullscreen.unwrap_or(false))
+        });
+        ctx.set_zoom_factor(zoom);
+        self.requested_height = None;
+        if !full {
+            self.resize_to = inner.map(|r| r.size());
+        }
+    }
+
+    /// The tallest the window may be, in points at the current zoom.
+    fn height_limit(&self, ctx: &egui::Context) -> f32 {
+        max_height(self.reference_px, ctx.pixels_per_point())
+    }
+
+    /// The shop's height: enough to show every tab without scrolling, but no taller than
+    /// Dota's own shop.
+    fn shop_height(&self, ctx: &egui::Context) -> f32 {
+        self.content_height.min(self.height_limit(ctx)).max(MIN_SIZE.y)
+    }
+
     fn needs_setup(&self) -> bool {
-        self.live.game.is_none() && self.manual_hero.is_none()
+        self.live.game.is_none() && self.manual_hero.is_none() && !self.browsing
+    }
+
+    fn connection(&self) -> setup::Connection<'_> {
+        setup::Connection {
+            listener_error: self.gsi.as_ref().err(),
+            port: self.gsi_port,
+            configuration: &self.gsi_config,
+            connected: self.live.connected,
+            dota: self.dota.status(),
+        }
+    }
+
+    /// The gear button and its menu. Returns the chosen setting, if any.
+    fn gear_button(&self, ui: &egui::Ui, rect: Rect) -> Option<Action> {
+        let response = self.square_button(ui, rect, "settings", false);
+        let tint = if response.hovered() { style::TAB_TEXT_ACTIVE } else { style::TAB_TEXT };
+        self.paint_texture(ui.painter(), Rect::from_center_size(rect.center(), Vec2::splat(22.0)), "_gear", tint);
+        let response = response.on_hover_text(self.t("Ajustes", "Settings"));
+        self.settings_menu(&response)
     }
 
     fn resize_window(&self, ctx: &egui::Context, frame: &eframe::Frame, size: Vec2) {
@@ -327,6 +439,51 @@ impl ShopApp {
 
     fn can_drag_window(&self) -> bool {
         !self.settings.lock_position && (self.settings.hide_title_bar || self.overlay.is_some())
+    }
+
+    /// Keeps the window's place in the settings whenever it shows as a normal window,
+    /// wherever the player moved it, and saves it once it stays put.
+    fn track_position(&mut self, ctx: &egui::Context, frame: &eframe::Frame) {
+        // Before the first frame places the window, it is still at Windows' default spot;
+        // over Dota, the overlay decides where it is.
+        let engaged = self.overlay.as_ref().is_some_and(crate::overlay::Overlay::engaged);
+        if !self.first_frame
+            && !engaged
+            && let Some(position) = window::position(frame)
+            && self.settings.window != Some(position)
+        {
+            self.settings.window = Some(position);
+            self.position_changed = Some(Instant::now());
+        }
+        if let Some(changed) = self.position_changed {
+            let wait = POSITION_SAVE_DELAY.saturating_sub(changed.elapsed());
+            if wait.is_zero() {
+                self.settings.save();
+                self.position_changed = None;
+            } else {
+                ctx.request_repaint_after(wait);
+            }
+        }
+    }
+
+    /// Gives the window the shop's height: every tab without scrolling, up to the height of
+    /// Dota's shop. Asked once per height, as Windows may keep a window inside its screen.
+    fn fit_height(&mut self, ctx: &egui::Context, frame: &eframe::Frame) {
+        let (inner, full) = ctx.input(|i| {
+            let v = i.viewport();
+            (v.inner_rect, v.maximized.unwrap_or(false) || v.fullscreen.unwrap_or(false))
+        });
+        let Some(inner) = inner else { return };
+        let wanted = self.shop_height(ctx);
+        if full
+            || self.resize_to.is_some()
+            || (inner.height() - wanted).abs() <= 1.0
+            || self.requested_height.is_some_and(|asked| (asked - wanted).abs() <= 1.0)
+        {
+            return;
+        }
+        self.requested_height = Some(wanted);
+        self.resize_window(ctx, frame, Vec2::new(inner.width(), wanted));
     }
 
     fn drag_window(&self, ui: &egui::Ui, response: &Response) {
@@ -471,16 +628,23 @@ impl ShopApp {
 
         // In the grid layout, two columns of categories with four icons to a row, as in
         // Dota. The icons grow with the panel.
-        let (margin, col_gap, gap) = (16.0, 22.0, 5.0);
-        let col_w = ((full.width() - 2.0 * margin - col_gap) / 2.0).floor();
-        let cell_w = ((col_w - 3.0 * gap) / 4.0).floor();
-        let cell = Vec2::new(cell_w, (cell_w * ICON_RATIO).round());
+        let (margin, col_gap, gap) = (GRID_MARGIN, GRID_COLUMN_GAP, GRID_GAP);
+        let (col_w, cell) = grid_cell(full.width());
 
-        let top = Rect::from_min_size(full.min, Vec2::new(full.width(), 56.0));
-        let tabs = Rect::from_min_size(Pos2::new(full.min.x, top.max.y), Vec2::new(full.width(), 36.0));
-        let tree = Rect::from_min_max(Pos2::new(full.min.x, full.max.y - (3.0 * cell.y + 70.0)), full.max);
-        let hint = Rect::from_min_max(Pos2::new(full.min.x, tree.min.y - 34.0), Pos2::new(full.max.x, tree.min.y));
+        let (top_h, tabs_h, grid_pad, hint_h, tree_h) = (56.0, 36.0, 12.0, 34.0, 3.0 * cell.y + 70.0);
+        let top = Rect::from_min_size(full.min, Vec2::new(full.width(), top_h));
+        let tabs = Rect::from_min_size(Pos2::new(full.min.x, top.max.y), Vec2::new(full.width(), tabs_h));
+        let tree = Rect::from_min_max(Pos2::new(full.min.x, full.max.y - tree_h), full.max);
+        let hint = Rect::from_min_max(Pos2::new(full.min.x, tree.min.y - hint_h), Pos2::new(full.max.x, tree.min.y));
         let inventory_height = if self.live.game.is_some() { 53.0 } else { 0.0 };
+        // Tall enough for the fullest tab, so no tab needs to scroll.
+        let items_h = self
+            .db
+            .shop
+            .iter()
+            .map(|tab| self.tab_height(&painter, tab, cell, full.width() - 2.0 * margin))
+            .fold(0.0, f32::max);
+        self.content_height = top_h + tabs_h + grid_pad + items_h + inventory_height + hint_h + tree_h;
         let inventory = Rect::from_min_max(
             Pos2::new(full.min.x, hint.min.y - inventory_height),
             Pos2::new(full.max.x, hint.min.y),
@@ -515,7 +679,7 @@ impl ShopApp {
         if let Some(game) = &self.live.game {
             action = self.inventory_row(ui, inventory, margin, game.items.as_deref()).or(action);
         }
-        self.key_hint(&painter, hint, margin);
+        action = self.status_line(ui, hint, margin).or(action);
         action = self.tree(ui, tree, cell).or(action);
 
         if self.settings.recipe_panel {
@@ -594,11 +758,7 @@ impl ShopApp {
             action = Some(Action::Layout(next));
         }
 
-        let response = self.square_button(ui, gear, "settings", false);
-        let tint = if response.hovered() { style::TAB_TEXT_ACTIVE } else { style::TAB_TEXT };
-        self.paint_texture(&painter, Rect::from_center_size(gear.center(), Vec2::splat(22.0)), "_gear", tint);
-        let response = response.on_hover_text(self.t("Ajustes", "Settings"));
-        self.settings_menu(&response).or(action)
+        self.gear_button(ui, gear).or(action)
     }
 
     /// Minimize and close, for when Windows' title bar is hidden.
@@ -728,10 +888,12 @@ impl ShopApp {
 
                 heading(ui, self.t("Escala", "Scale"));
                 ui.horizontal(|ui| {
-                    for (percent, zoom) in ZOOMS {
-                        let text = RichText::new(format!("{percent}%")).font(regular(15.0));
-                        if ui.selectable_label((self.settings.zoom - zoom).abs() < 0.01, text).clicked() {
-                            action = Some(Action::Zoom(zoom));
+                    for scale in SCALES {
+                        let text = RichText::new(format!("{scale}%")).font(regular(15.0));
+                        let tip = self.t("100% es el tamaño de los iconos de la tienda de Dota",
+                            "100% is the size of the icons in Dota's shop");
+                        if ui.selectable_label(self.settings.scale == scale, text).on_hover_text(tip).clicked() {
+                            action = Some(Action::Scale(scale));
                         }
                     }
                 });
@@ -809,6 +971,38 @@ impl ShopApp {
         match self.settings.layout {
             Layout::Grid => self.grid(ui, tab, cell, col_w, col_gap, gap),
             Layout::Columns => self.columns(ui, tab, cell, gap),
+        }
+    }
+
+    /// The height a tab's items take in the current layout, as grid() and columns() lay
+    /// them out.
+    fn tab_height(&self, painter: &Painter, tab: &Tab, cell: Vec2, width: f32) -> f32 {
+        let categories = self.categories(tab);
+        let row_h = cell.y + GRID_GAP;
+        match self.settings.layout {
+            Layout::Grid => categories
+                .chunks(2)
+                .map(|pair| {
+                    let rows = pair.iter().map(|(_, ids)| ids.len().div_ceil(4)).max().unwrap_or(0) as f32;
+                    28.0 + rows * row_h + 16.0
+                })
+                .sum(),
+            Layout::Columns => {
+                if categories.is_empty() {
+                    return 0.0;
+                }
+                let n = categories.len() as f32;
+                let col_w = ((width - 8.0 * (n - 1.0)) / n).floor();
+                let cell = if cell.x > col_w { Vec2::new(col_w, (col_w * ICON_RATIO).round()) } else { cell };
+                let per_row = (((col_w + GRID_GAP) / (cell.x + GRID_GAP)).floor() as usize).max(1);
+                let header_h = categories
+                    .iter()
+                    .map(|(c, _)| style::fitted_header(painter, self.tr(&c.name), 14.0, col_w, style::HEADER).size().y)
+                    .fold(0.0, f32::max)
+                    + 8.0;
+                let rows = categories.iter().map(|(_, ids)| ids.len().div_ceil(per_row)).max().unwrap_or(0) as f32;
+                header_h + rows * (cell.y + GRID_GAP) + 12.0
+            }
         }
     }
 
@@ -953,7 +1147,38 @@ impl ShopApp {
         action
     }
 
-    /// Where Dota's shop has its "CTRL + Right-click" hint.
+    /// Where Dota's shop has its "CTRL + Right-click" hint. Without a hero, it says what
+    /// is missing to connect to Dota, with a link back to the connection screen.
+    fn status_line(&self, ui: &egui::Ui, rect: Rect, margin: f32) -> Option<Action> {
+        let painter = ui.painter();
+        if self.live.game.is_some() || self.manual_hero.is_some() {
+            self.key_hint(painter, rect, margin);
+            return None;
+        }
+        let connection = self.connection();
+        let ready = connection.connected && connection.listener_error.is_none();
+        let c = Pos2::new(rect.min.x + margin + 5.0, rect.center().y);
+        painter.circle_filled(c, 4.5, if ready { Color32::from_rgb(110, 190, 95) } else { style::GOLD });
+        let link = self.t("Conectar", "Connect");
+        let link_galley = painter.layout_no_wrap(link.to_owned(), semibold(15.0), style::GOLD);
+        let link_rect = Align2::RIGHT_CENTER
+            .anchor_size(Pos2::new(rect.max.x - margin, c.y), link_galley.size());
+        let status = setup::title(self.settings.lang, &connection);
+        let room = link_rect.min.x - (c.x + 14.0) - 8.0;
+        let status_galley = painter.layout(status.to_owned(), regular(15.0), style::TEXT_DIM, room);
+        painter.galley(Pos2::new(c.x + 14.0, c.y - status_galley.size().y / 2.0), status_galley, style::TEXT_DIM);
+        let response = ui
+            .interact(link_rect.expand(4.0), Id::unique("show-connection"), Sense::click())
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .on_hover_text(self.t("Ver cómo conectar con Dota", "See how to connect to Dota"));
+        let color = if response.hovered() { style::BORDER_SELECTED } else { style::GOLD };
+        painter.galley(link_rect.min, link_galley, color);
+        if response.hovered() {
+            painter.hline(link_rect.x_range(), link_rect.max.y, Stroke::new(1.0, color));
+        }
+        response.clicked().then_some(Action::ShowConnection)
+    }
+
     fn key_hint(&self, painter: &Painter, rect: Rect, margin: f32) {
         let c = Pos2::new(rect.min.x + margin + 9.0, rect.center().y);
         painter.circle_stroke(c, 8.0, Stroke::new(1.2, style::TEXT_DIM));
@@ -1303,12 +1528,11 @@ fn connector(painter: &Painter, from: Option<Pos2>, icon: Rect) {
 }
 
 /// The next size in [`ZOOMS`] up (`step` 1) or down (-1) from `zoom`, or 100% (0).
-fn step_zoom(zoom: f32, step: i32) -> f32 {
-    let mut sizes = ZOOMS.into_iter().map(|(_, size)| size);
+fn step_scale(scale: u32, step: i32) -> u32 {
     match step {
-        0 => DEFAULT_ZOOM,
-        1 => sizes.find(|&z| z > zoom + 0.01).unwrap_or(ZOOMS[ZOOMS.len() - 1].1),
-        _ => sizes.rev().find(|&z| z < zoom - 0.01).unwrap_or(ZOOMS[0].1),
+        0 => 100,
+        1 => SCALES.into_iter().find(|&s| s > scale).unwrap_or(SCALES[SCALES.len() - 1]),
+        _ => SCALES.into_iter().rev().find(|&s| s < scale).unwrap_or(SCALES[0]),
     }
 }
 
@@ -1360,6 +1584,11 @@ impl eframe::App for ShopApp {
             ctx.request_repaint();
             return;
         }
+        if self.gsi.as_ref().is_ok_and(|listener| !listener.is_running()) {
+            // The listener stopped on an error: open a new one right away.
+            self.gsi = Err(io::Error::other("the GSI listener stopped"));
+            self.gsi_retry_at = Instant::now();
+        }
         if self.gsi.is_err() {
             let now = Instant::now();
             if now >= self.gsi_retry_at {
@@ -1370,27 +1599,49 @@ impl eframe::App for ShopApp {
                 ctx.request_repaint_after(self.gsi_retry_at.saturating_duration_since(now));
             }
         }
-        let was_setup = self.needs_setup();
+        let had_game = self.live.game.is_some();
         self.live = self.gsi.as_ref().map_or_else(|_| gsi::Snapshot::default(), gsi::Listener::snapshot);
+        if had_game && self.live.game.is_none() {
+            // After a match the shop stays open; its status line says Dota's state.
+            self.browsing = true;
+        }
         let needs_setup = self.needs_setup();
-        if needs_setup != was_setup {
+        // Only the connection screen and the shop's status line show how Dota was launched.
+        let tray_hidden = self.tray.as_ref().is_some_and(crate::tray::Tray::hidden);
+        self.dota.set_active(self.live.game.is_none() && self.manual_hero.is_none() && !tray_hidden);
+        self.track_position(ctx, frame);
+        // Dota opening, closing or changing resolution, or the window moving to another
+        // screen, changes the size of Dota's icons: follow it.
+        self.reference_px = window::reference_height(frame);
+        self.native_ppp = ctx.input(|i| i.viewport().native_pixels_per_point).unwrap_or(self.native_ppp);
+        let zoom = zoom_for(self.settings.scale, self.reference_px, self.native_ppp);
+        if (zoom - ctx.zoom_factor()).abs() > 0.005 {
+            self.set_zoom(ctx, zoom);
+        }
+        if needs_setup != std::mem::replace(&mut self.setup_shown, needs_setup) {
             let size = if needs_setup {
-                SETUP_SIZE
+                Vec2::new(SETUP_SIZE.x, SETUP_SIZE.y.min(self.height_limit(ctx)))
             } else {
                 let recipe = if self.settings.recipe_panel { self.recipe_width } else { 0.0 };
-                Vec2::new(self.shop_width + recipe, SHOP_HEIGHT)
+                Vec2::new(self.shop_width + recipe, self.shop_height(ctx))
             };
+            self.requested_height = Some(size.y);
             self.resize_to = None;
             self.resize_window(ctx, frame, size);
         }
         if !ctx.input(|i| i.viewport().close_requested()) {
+            // The shop key is armed once a hero is known, not when browsing without one.
+            let hero_known = self.live.game.is_some() || self.manual_hero.is_some();
             if self.settings.overlay_mode && !self.overlay_failed && self.overlay.is_none()
-                && !needs_setup
-                && !self.tray.as_ref().is_some_and(crate::tray::Tray::hidden)
+                && hero_known
+                && !tray_hidden
             {
                 self.start_overlay(ctx, frame);
             }
             return;
+        }
+        if self.position_changed.take().is_some() {
+            self.settings.save();
         }
         if self.tray.is_none() {
             self.tray = crate::tray::Tray::attach(frame, ctx, self.settings.lang);
@@ -1413,7 +1664,7 @@ impl eframe::App for ShopApp {
             style::init_native_window(frame);
             self.tray = crate::tray::Tray::attach(frame, ui.ctx(), self.settings.lang);
             window::set_position_lock(frame, self.settings.lock_position);
-            window::dock(frame, self.settings.shop_side);
+            window::place(frame, self.settings.shop_side, self.settings.window);
         }
         if let Some(size) = self.resize_to.take() {
             ui.ctx().send_viewport_cmd(ViewportCommand::MinInnerSize(MIN_SIZE));
@@ -1436,11 +1687,14 @@ impl eframe::App for ShopApp {
         if self.needs_setup() {
             let area = ui.max_rect();
             let action = egui::CentralPanel::default().frame(Frame::NONE).show(ui, |ui| {
-                setup::show(ui, self.settings.lang, self.icons.get("_app"),
-                    self.gsi.as_ref().err(), self.gsi_port, &self.gsi_config, self.live.connected, self.dota.status())
+                setup::show(ui, self.settings.lang, self.icons.get("_app"), &self.connection())
             }).inner;
             let ctx = ui.ctx().clone();
             match action {
+                Some(setup::Action::Browse) => {
+                    self.browsing = true;
+                    ctx.request_repaint();
+                }
                 Some(setup::Action::Install) => self.gsi_config = gsi::install_config(self.gsi_port).map(|()| true),
                 Some(setup::Action::Retry) => {
                     self.gsi = gsi::Listener::start(&ctx, self.gsi_port);
@@ -1461,18 +1715,26 @@ impl eframe::App for ShopApp {
                 }
                 None => {}
             }
+            // The settings are reachable here too: language, position lock, scale...
+            let mut right = area.right() - 8.0;
             if self.settings.hide_title_bar || self.overlay.is_some() {
                 let controls = if self.overlay.is_some() { WINDOW_BUTTON.x } else { 2.0 * WINDOW_BUTTON.x + 2.0 };
                 let x = area.right() - controls - 4.0;
                 if self.can_drag_window() {
-                    let top = Rect::from_min_max(area.min, Pos2::new(x, area.top() + WINDOW_BUTTON.y));
+                    let top = Rect::from_min_max(area.min, Pos2::new(x - 44.0, area.top() + WINDOW_BUTTON.y));
                     let response = ui.interact(top, Id::unique("setup-window-drag"), Sense::drag());
                     self.drag_window(ui, &response);
                 }
                 self.window_buttons(ui, ui.painter(), Pos2::new(x, area.top()));
+                right = x - 6.0;
             }
+            let gear = Rect::from_min_size(Pos2::new(right - 34.0, area.top() + 6.0), Vec2::splat(34.0));
+            let mut setting = self.gear_button(ui, gear);
             if let Some(step) = zoom_step {
-                self.apply(&ctx, frame, Action::Zoom(step_zoom(self.settings.zoom, step)));
+                setting = Some(Action::Scale(step_scale(self.settings.scale, step)));
+            }
+            if let Some(setting) = setting {
+                self.apply(&ctx, frame, setting);
             }
             return;
         }
@@ -1507,8 +1769,9 @@ impl eframe::App for ShopApp {
             i.modifiers.command && i.key_pressed(egui::Key::F),
         ));
         if let Some(step) = zoom_step {
-            action = Some(Action::Zoom(step_zoom(self.settings.zoom, step)));
+            action = Some(Action::Scale(step_scale(self.settings.scale, step)));
         }
+        self.fit_height(ui.ctx(), frame);
         if back {
             action = Some(Action::Back);
         }
@@ -1563,20 +1826,32 @@ fn fold(s: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{clamp_zoom, fold, shop_lists, step_zoom};
+    use super::{SHOP_WIDTH, fold, grid_cell, max_height, shop_lists, step_scale, zoom_for};
 
     #[test]
-    fn zoom_steps_through_the_offered_sizes() {
-        assert_eq!(step_zoom(0.81, 1), 0.90);
-        assert_eq!(step_zoom(0.90, 1), 1.00);
-        assert_eq!(step_zoom(1.00, 1), 1.10);
-        assert_eq!(step_zoom(1.10, 1), 1.25);
-        assert_eq!(step_zoom(1.25, 1), 1.25);
-        assert_eq!(step_zoom(0.90, -1), 0.81);
-        assert_eq!(step_zoom(0.81, -1), 0.81);
-        assert_eq!(step_zoom(1.17, 1), 1.25, "a size set by hand steps to the next offered one");
-        assert_eq!(step_zoom(1.25, 0), 0.90);
-        assert_eq!(clamp_zoom(1.50), 1.25);
+    fn scale_steps_through_the_offered_sizes() {
+        assert_eq!(step_scale(90, 1), 100);
+        assert_eq!(step_scale(100, 1), 110);
+        assert_eq!(step_scale(150, 1), 150);
+        assert_eq!(step_scale(100, -1), 90);
+        assert_eq!(step_scale(90, -1), 90);
+        assert_eq!(step_scale(117, 1), 125, "a scale set by hand steps to the next offered one");
+        assert_eq!(step_scale(150, 0), 100);
+    }
+
+    #[test]
+    fn full_scale_matches_dotas_shop_icons() {
+        // A 2560x1600 screen at 150%: Dota's shop icons are 60 px wide there.
+        let zoom = zoom_for(100, Some(1600.0), 1.5);
+        let icon_px = grid_cell(SHOP_WIDTH).1.x * zoom * 1.5;
+        assert!((icon_px - 60.0).abs() < 0.5, "{icon_px}");
+        // 1080p at 100%: Dota's icons are 40.5 px wide.
+        let icon_px = grid_cell(SHOP_WIDTH).1.x * zoom_for(100, Some(1080.0), 1.0);
+        assert!((icon_px - 40.5).abs() < 0.5, "{icon_px}");
+        let bigger = zoom_for(125, Some(1600.0), 1.5);
+        assert!((bigger / zoom - 1.25).abs() < 0.001);
+        // The window may be as tall as Dota's shop: 1239 of 1600 px.
+        assert!((max_height(Some(1600.0), 1.5 * zoom) * 1.5 * zoom - 1239.0).abs() < 0.5);
     }
 
     #[test]

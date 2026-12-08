@@ -38,9 +38,17 @@ fn main() {
 
 fn embed_windows_icon() {
     let mut resource = winresource::WindowsResource::new();
+    // Full version information, as ordinary Windows programs carry: antivirus heuristics
+    // count its absence against unsigned executables. MinGW links a standard manifest
+    // (run as the user, Windows 7-11) on its own.
     resource
         .set_icon("assets/midway-helper.ico")
-        .set("ProductName", "Midway Helper");
+        .set("ProductName", "Midway Helper")
+        .set("FileDescription", "Midway Helper: recipe viewer for the Midway of Madness event in Dota 2")
+        .set("InternalName", "midway-helper")
+        .set("OriginalFilename", "midway-helper.exe")
+        .set("LegalCopyright", "Midway Helper contributors. GPL-3.0-or-later.")
+        .set("Comments", "https://github.com/htmyname/midway-helper");
     if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("gnu") {
         // The project's MinGW configuration can name a linker outside PATH.
         if let Some(linker) = env::var_os("RUSTC_LINKER")

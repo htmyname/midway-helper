@@ -27,17 +27,26 @@ separate window laid out like Dota's in-game shop, with the full recipe of every
 |---|---|
 | « / » (left of the search box) | Hides or shows the recipe panel; the window shrinks to the shop alone |
 | Layout button | Toggles between the grid and columns |
-| Gear | All items or my hero only, items not out yet, language, shop side, scale, title bar, position lock, and overlay mode |
+| Gear | All items or my hero only, items not out yet, language, shop side, scale, title bar, position lock, and overlay mode. Also on the connection screen |
 | Close window | Hides Midway Helper in the Windows notification area, where **Exit** quits it |
 | Click an item | Shows its recipe |
 | Mouse back button | Goes back to the previous item |
 | Ctrl+F / Esc | Jump to the search box / clear the search |
 | Ctrl + / Ctrl - / Ctrl 0 | Bigger / smaller / back to 100%; the window grows or shrinks with it |
 
-The window opens against the right edge, just below the top of Dota's game area, and
-its position is locked by default. Turn off **Lock window position** in the gear menu
-to move it. With the title bar hidden, drag the empty part of the top row, the tabs or
-the recipe panel's header. The scale setting and recipe panel control the window size.
+**Scale:** at 100% the shop's icons are the size Dota draws its own shop icons, worked out
+from the height of Dota's window (or of the screen, when Dota is closed). 90% to 150% are
+relative to that. **Height:** the window is tall enough to show every tab without
+scrolling, but never taller than Dota's own shop, so it does not cover the minimap, the
+hero portrait or the stash; at larger scales the tallest tabs scroll instead.
+
+The first time, the window opens against the right edge, just below the top of Dota's
+game area. After that it opens where you left it, on any monitor, so it can live on a
+second screen. Its position is locked by default: turn off **Lock window position** in
+the gear menu to move it, and turn it back on to keep it there. With the title bar
+hidden, drag the empty part of the top row, the tabs or the recipe panel's header. The
+scale, the recipe panel and the height rule above set the window's size, and the window
+always stays inside its screen.
 
 Settings are saved in `%APPDATA%\midway-helper\settings.json`.
 The recipe panel starts collapsed by default.
@@ -51,6 +60,11 @@ The recipe panel starts collapsed by default.
 3. Enter a match and pick your hero. The shop opens once Dota reports your hero.
    Enable **My hero only** in the gear menu to filter the shop. Click an inventory
    item to open its recipe if the shop has it.
+
+The connection screen always says what is missing, such as Dota not running. **Browse
+the shop** below it opens the shop without a hero, to look up any recipe. After a match
+the shop also stays open. In both cases the line under the items shows Dota's state, and
+**Connect** goes back to the connection screen.
 
 For a manual install, copy [the GSI configuration](tools/gamestate_integration_midway_helper.cfg)
 into `dota 2 beta/game/dota/cfg/gamestate_integration/`. The helper listens on
@@ -85,8 +99,10 @@ they don't seem to be out yet. They are hidden by default; the gear menu can sho
 The app runs in a separate window. It uses built-in event data, Dota's font, and your saved
 key bindings. In overlay mode, it checks which window is active and whether the shop key
 is pressed through Windows. GSI data comes from Dota through a local-only connection.
-The setup button creates a separate GSI configuration file. The helper does not read
-the game's memory or inject anything into it.
+The setup button creates a separate GSI configuration file. Until Dota reports a hero,
+the app asks Windows every few seconds for the options Dota was started with, to tell
+whether `-gamestateintegration` is set; it stops once a hero is known or the window is
+in the tray. The helper does not read the game's memory or inject anything into it.
 
 ## Building
 

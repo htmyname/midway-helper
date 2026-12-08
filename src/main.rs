@@ -40,7 +40,10 @@ fn main() -> eframe::Result {
         Vec2::new(shop::SHOP_WIDTH + recipe, shop::SHOP_HEIGHT)
     };
     // Window sizes are given before the app's zoom applies, so scale them by it here.
-    let zoom = shop::clamp_zoom(settings.zoom);
+    // Windows has not made the app DPI-aware yet, so the height is in the same scaled
+    // units as these sizes: one pixel per point.
+    let zoom = shop::zoom_for(settings.scale, window::startup_reference_height(), 1.0);
+    let inner_size = Vec2::new(inner_size.x, inner_size.y.min(shop::max_height(window::startup_reference_height(), zoom)));
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("Midway Helper")
@@ -54,6 +57,6 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "Midway Helper",
         options,
-        Box::new(move |cc| Ok(Box::new(shop::ShopApp::new(cc, db, settings, shop_key, selected, hero)))),
+        Box::new(move |cc| Ok(Box::new(shop::ShopApp::new(cc, db, settings, shop_key, selected, hero, zoom)))),
     )
 }

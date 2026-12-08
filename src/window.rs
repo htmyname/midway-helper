@@ -5,10 +5,13 @@ use std::{io, mem, ptr};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows_sys::Win32::{
     Foundation::{
-        CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, HANDLE, HWND, LPARAM, LRESULT, RECT,
+        CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, HANDLE, HWND, LPARAM, LRESULT, POINT, RECT,
         WPARAM,
     },
-    Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromWindow},
+    Graphics::Gdi::{
+        GetMonitorInfoW, HMONITOR, InvalidateRect, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL, MONITOR_DEFAULTTOPRIMARY,
+        MONITORINFO, MonitorFromPoint, MonitorFromRect, MonitorFromWindow,
+    },
     System::Threading::CreateMutexW,
     UI::{
         Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass},
@@ -16,7 +19,7 @@ use windows_sys::Win32::{
     },
 };
 
-use crate::settings::Side;
+use crate::settings::{Side, WindowPosition};
 
 // In the Steam reference screenshots the shop starts 54 pixels from the top at 1600 px.
 const SHOP_TOP_FRACTION: f32 = 54.0 / 1600.0;
@@ -74,37 +77,122 @@ fn hwnd(frame: &eframe::Frame) -> Option<HWND> {
     Some(handle.hwnd.get())
 }
 
+/// How tall the game is, in pixels: Dota's window when it is open, otherwise the screen
+/// `window` is on (the primary screen for none). Dota sizes its shop by this height.
+fn reference_height_of(window: HWND) -> Option<f32> {
+    // SAFETY: these calls only read window and display state into local structures.
+    unsafe {
+        let title: Vec<u16> = "Dota 2\0".encode_utf16().collect();
+        let game = FindWindowW(ptr::null(), title.as_ptr());
+        if game != 0 && IsIconic(game) == 0 {
+            let mut client: RECT = mem::zeroed();
+            if GetClientRect(game, &mut client) != 0 && client.bottom > 0 {
+                return Some(client.bottom as f32);
+            }
+        }
+        let monitor = if window == 0 {
+            MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY)
+        } else {
+            MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST)
+        };
+        let mut info: MONITORINFO = mem::zeroed();
+        info.cbSize = mem::size_of::<MONITORINFO>() as u32;
+        (GetMonitorInfoW(monitor, &mut info) != 0).then(|| (info.rcMonitor.bottom - info.rcMonitor.top) as f32)
+    }
+}
+
+/// The game's height before the window exists: Dota's, or the primary screen's.
+pub fn startup_reference_height() -> Option<f32> {
+    reference_height_of(0)
+}
+
+/// The game's height for the open window: Dota's, or the screen the window is on.
+pub fn reference_height(frame: &eframe::Frame) -> Option<f32> {
+    reference_height_of(hwnd(frame)?)
+}
+
 pub fn shop_top(area: RECT) -> i32 {
     area.top + ((area.bottom - area.top) as f32 * SHOP_TOP_FRACTION).round() as i32
 }
 
-pub fn dock(frame: &eframe::Frame, side: Side) {
+/// Puts the window against the shop's side, just below the top of the screen. With
+/// `game_monitor`, on the monitor Dota is on (if Dota is open); otherwise on the
+/// monitor the window is already on.
+pub fn dock(frame: &eframe::Frame, side: Side, game_monitor: bool) {
     let Some(window) = hwnd(frame) else { return };
     let Some(bounds) = rect(window) else { return };
-    // SAFETY: use the work area of Dota's monitor if Dota is open, or the helper's.
-    unsafe {
+    // SAFETY: FindWindowW and MonitorFromWindow only read window state.
+    let monitor = unsafe {
         let title: Vec<u16> = "Dota 2\0".encode_utf16().collect();
-        let game = FindWindowW(std::ptr::null(), title.as_ptr());
-        let monitor = MonitorFromWindow(
-            if game == 0 { window } else { game },
-            MONITOR_DEFAULTTOPRIMARY,
-        );
+        let game = if game_monitor { FindWindowW(ptr::null(), title.as_ptr()) } else { 0 };
+        MonitorFromWindow(if game == 0 { window } else { game }, MONITOR_DEFAULTTOPRIMARY)
+    };
+    let Some(area) = work_area(monitor) else { return };
+    let width = (bounds.right - bounds.left).min(area.right - area.left);
+    let top = shop_top(area);
+    let height = (bounds.bottom - bounds.top).min(area.bottom - top);
+    let x = if side == Side::Right { area.right - width } else { area.left };
+    // SAFETY: only the helper's own window moves.
+    unsafe { SetWindowPos(window, 0, x, top, width, height, KEEP_Z_ORDER) };
+}
+
+/// Puts the window back where it was left, on whichever monitor that was, keeping the
+/// shop's side edge in place. Docks it instead when there is no saved position or its
+/// monitor is gone.
+pub fn place(frame: &eframe::Frame, side: Side, saved: Option<WindowPosition>) {
+    let (Some(window), Some(saved)) = (hwnd(frame), saved) else {
+        return dock(frame, side, true);
+    };
+    let Some(bounds) = rect(window) else { return };
+    let (width, height) = (bounds.right - bounds.left, bounds.bottom - bounds.top);
+    let left = if side == Side::Right { saved.right - width } else { saved.left };
+    let wanted = RECT { left, top: saved.top, right: left + width, bottom: saved.top + height };
+    // SAFETY: MonitorFromRect only reads the display layout.
+    let monitor = unsafe { MonitorFromRect(&wanted, MONITOR_DEFAULTTONULL) };
+    let Some(area) = (monitor != 0).then(|| work_area(monitor)).flatten() else {
+        return dock(frame, side, true);
+    };
+    let fitted = fit(wanted, area);
+    // SAFETY: only the helper's own window moves.
+    unsafe {
+        SetWindowPos(
+            window,
+            0,
+            fitted.left,
+            fitted.top,
+            fitted.right - fitted.left,
+            fitted.bottom - fitted.top,
+            KEEP_Z_ORDER,
+        )
+    };
+}
+
+/// The window's place on screen, when it is shown as a normal window: not hidden in
+/// the tray, minimized or maximized.
+pub fn position(frame: &eframe::Frame) -> Option<WindowPosition> {
+    let window = hwnd(frame)?;
+    // SAFETY: these calls only read the state of the helper's own window.
+    let normal = unsafe { IsWindowVisible(window) != 0 && IsIconic(window) == 0 && IsZoomed(window) == 0 };
+    let bounds = rect(window).filter(|_| normal)?;
+    Some(WindowPosition { left: bounds.left, top: bounds.top, right: bounds.right })
+}
+
+fn work_area(monitor: HMONITOR) -> Option<RECT> {
+    // SAFETY: GetMonitorInfoW writes to a caller-owned, correctly sized MONITORINFO.
+    unsafe {
         let mut info: MONITORINFO = mem::zeroed();
         info.cbSize = mem::size_of::<MONITORINFO>() as u32;
-        if GetMonitorInfoW(monitor, &mut info) == 0 {
-            return;
-        }
-        let area = info.rcWork;
-        let width = (bounds.right - bounds.left).min(area.right - area.left);
-        let top = shop_top(area);
-        let height = (bounds.bottom - bounds.top).min(area.bottom - top);
-        let x = if side == Side::Right {
-            area.right - width
-        } else {
-            area.left
-        };
-        SetWindowPos(window, 0, x, top, width, height, KEEP_Z_ORDER);
+        (GetMonitorInfoW(monitor, &mut info) != 0).then_some(info.rcWork)
     }
+}
+
+/// Moves `bounds` inside `area`, shrinking it only where it is larger than the area.
+fn fit(bounds: RECT, area: RECT) -> RECT {
+    let width = (bounds.right - bounds.left).min(area.right - area.left);
+    let height = (bounds.bottom - bounds.top).min(area.bottom - area.top);
+    let left = bounds.left.clamp(area.left, area.right - width);
+    let top = bounds.top.clamp(area.top, area.bottom - height);
+    RECT { left, top, right: left + width, bottom: top + height }
 }
 
 pub fn set_position_lock(frame: &eframe::Frame, locked: bool) {
@@ -131,6 +219,11 @@ unsafe extern "system" fn lock_proc(
     }
     // SAFETY: only this subclass is detached, while its window is still valid.
     unsafe {
+        if message == WM_EXITSIZEMOVE {
+            // Moving a window does not repaint it; a new frame lets the app see and save
+            // where it was left.
+            InvalidateRect(window, ptr::null(), 0);
+        }
         if message == WM_NCDESTROY {
             RemoveWindowSubclass(window, Some(lock_proc), id);
         }
@@ -155,13 +248,23 @@ pub fn resize_client(frame: &eframe::Frame, width: i32, height: Option<i32>, sid
         } else {
             bounds.left
         };
+        let wanted = RECT {
+            left: x,
+            top: bounds.top,
+            right: x + bounds.right - bounds.left + delta,
+            bottom: bounds.bottom + height_delta,
+        };
+        // A taller window must not run off the bottom of its screen, as it cannot be
+        // resized by hand.
+        let fitted = work_area(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST))
+            .map_or(wanted, |area| fit(wanted, area));
         SetWindowPos(
             window,
             0,
-            x,
-            bounds.top,
-            bounds.right - bounds.left + delta,
-            bounds.bottom - bounds.top + height_delta,
+            fitted.left,
+            fitted.top,
+            fitted.right - fitted.left,
+            fitted.bottom - fitted.top,
             KEEP_Z_ORDER,
         );
     }
@@ -176,6 +279,23 @@ pub fn rect(window: HWND) -> Option<RECT> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn rect_tuple(r: RECT) -> (i32, i32, i32, i32) {
+        (r.left, r.top, r.right, r.bottom)
+    }
+
+    #[test]
+    fn fit_keeps_a_window_on_its_screen() {
+        let area = RECT { left: 1920, top: 0, right: 3840, bottom: 1040 };
+        let inside = RECT { left: 3000, top: 40, right: 3500, bottom: 900 };
+        assert_eq!(rect_tuple(fit(inside, area)), rect_tuple(inside));
+        // Too low: moved up, same size.
+        let low = RECT { left: 3000, top: 600, right: 3500, bottom: 1400 };
+        assert_eq!(rect_tuple(fit(low, area)), (3000, 240, 3500, 1040));
+        // Off the right edge and taller than the screen.
+        let big = RECT { left: 3600, top: 0, right: 4100, bottom: 1200 };
+        assert_eq!(rect_tuple(fit(big, area)), (3340, 0, 3840, 1040));
+    }
 
     #[test]
     fn one_instance_can_hold_the_name() {
