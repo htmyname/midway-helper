@@ -8,7 +8,7 @@ mod shop;
 mod steam;
 mod style;
 
-use eframe::egui;
+use eframe::egui::{self, Vec2};
 
 fn main() -> eframe::Result {
     let db = data::Db::load();
@@ -23,11 +23,14 @@ fn main() -> eframe::Result {
         .map(|h| if h.starts_with("npc_dota_hero_") { h } else { format!("npc_dota_hero_{h}") });
 
     let recipe = if settings.recipe_panel { shop::RECIPE_WIDTH } else { 0.0 };
+    // Window sizes are given before the app's zoom applies, so scale them by it here.
+    let zoom = shop::clamp_zoom(settings.zoom);
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("Midway Helper")
-            .with_inner_size([shop::SHOP_WIDTH + recipe, 800.0])
-            .with_min_inner_size([400.0, 520.0]),
+            .with_inner_size(Vec2::new(shop::SHOP_WIDTH + recipe, 800.0) * zoom)
+            .with_min_inner_size(shop::MIN_SIZE * zoom)
+            .with_decorations(!settings.hide_title_bar),
         ..Default::default()
     };
     eframe::run_native(

@@ -41,6 +41,10 @@ pub struct Settings {
     pub show_unreleased: bool,
     /// Show only what the hero being played can get, once that hero is known.
     pub only_my_hero: bool,
+    /// Hide Windows' title bar; the shop's top row then moves and closes the window.
+    pub hide_title_bar: bool,
+    /// Size of the whole interface: 1.0 is 100%.
+    pub zoom: f32,
 }
 
 impl Default for Settings {
@@ -53,6 +57,8 @@ impl Default for Settings {
             recipe_panel: true,
             show_unreleased: false,
             only_my_hero: false,
+            hide_title_bar: false,
+            zoom: 1.0,
         }
     }
 }

@@ -27,10 +27,15 @@ separate window laid out like Dota's in-game shop, with the full recipe of every
 |---|---|
 | « / » (left of the search box) | Hides or shows the recipe panel; the window shrinks to the shop alone |
 | Grid / columns | Switches between Dota's two shop layouts |
-| Gear | All items or my hero only, items not out yet, language, and which side the shop is on (right by default) |
+| Gear | All items or my hero only, items not out yet, language, which side the shop is on (right by default), scale, and hiding Windows' title bar |
 | Click an item | Shows its recipe |
 | Mouse back button | Goes back to the previous item |
 | Ctrl+F / Esc | Jump to the search box / clear the search |
+| Ctrl + / Ctrl - / Ctrl 0 | Bigger / smaller / back to 100%; the window grows or shrinks with it |
+
+With the title bar hidden, drag the empty part of the top row, the tabs or the recipe
+panel's header to move the window, double-click there to maximize it, and drag its edges
+to resize it. Minimize and close move to the end of the top row.
 
 Settings are saved in `%APPDATA%\midway-helper\settings.json`.
 

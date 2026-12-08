@@ -17,6 +17,15 @@ use crate::{
     style::{self, bold, regular, semibold, spaced},
 };
 
+/// The smallest window the shop fits in, at 100%.
+pub const MIN_SIZE: Vec2 = Vec2::new(400.0, 520.0);
+/// The sizes offered in the settings; Ctrl + and Ctrl - step through them.
+const ZOOMS: [f32; 5] = [0.9, 1.0, 1.1, 1.25, 1.5];
+
+pub fn clamp_zoom(zoom: f32) -> f32 {
+    if zoom.is_finite() { zoom.clamp(0.5, 3.0) } else { 1.0 }
+}
+
 /// Default widths of the shop and of the recipe panel beside it.
 pub const SHOP_WIDTH: f32 = 440.0;
 pub const RECIPE_WIDTH: f32 = 340.0;
@@ -31,6 +40,8 @@ const INDENT: f32 = 24.0;
 /// Recipes never nest deeper than this; it only guards against a cycle in the data.
 const MAX_DEPTH: usize = 8;
 const SEARCH_ID: &str = "search";
+/// Minimize and close, when Windows' title bar is hidden.
+const WINDOW_BUTTON: Vec2 = Vec2::new(28.0, 34.0);
 
 enum Action {
     Select(String),
@@ -43,6 +54,8 @@ enum Action {
     ToggleRecipe,
     ShowUnreleased(bool),
     OnlyMyHero(bool),
+    HideTitleBar(bool),
+    Zoom(f32),
 }
 
 pub struct ShopApp {
@@ -64,6 +77,9 @@ pub struct ShopApp {
     /// exactly the panel when it opens or closes.
     shop_width: f32,
     recipe_width: f32,
+    /// After a zoom change, the window's size to keep in points, so it grows or shrinks
+    /// with the interface. Sent on the next frame, once the new zoom is in effect.
+    resize_to: Option<Vec2>,
 }
 
 impl ShopApp {
@@ -76,6 +92,10 @@ impl ShopApp {
         hero: Option<String>,
     ) -> Self {
         style::install(&cc.egui_ctx);
+        settings.zoom = clamp_zoom(settings.zoom);
+        cc.egui_ctx.set_zoom_factor(settings.zoom);
+        // The app handles Ctrl + and Ctrl - itself, to keep the window in step and save it.
+        cc.egui_ctx.options_mut(|o| o.zoom_with_keyboard = false);
         if !db.shop.iter().any(|t| t.id == settings.tab) {
             settings.tab = Settings::default().tab;
         }
@@ -95,6 +115,7 @@ impl ShopApp {
             first_frame: true,
             shop_width: SHOP_WIDTH,
             recipe_width: RECIPE_WIDTH,
+            resize_to: None,
         }
     }
 
@@ -187,6 +208,22 @@ impl ShopApp {
             Action::Layout(layout) => self.settings.layout = layout,
             Action::ShowUnreleased(show) => self.settings.show_unreleased = show,
             Action::OnlyMyHero(only) => self.settings.only_my_hero = only,
+            Action::Zoom(zoom) => {
+                let zoom = clamp_zoom(zoom);
+                let (inner, full) = ctx.input(|i| {
+                    let v = i.viewport();
+                    (v.inner_rect, v.maximized.unwrap_or(false) || v.fullscreen.unwrap_or(false))
+                });
+                ctx.set_zoom_factor(zoom);
+                self.settings.zoom = zoom;
+                if !full {
+                    self.resize_to = inner.map(|r| r.size());
+                }
+            }
+            Action::HideTitleBar(hide) => {
+                self.settings.hide_title_bar = hide;
+                ctx.send_viewport_cmd(ViewportCommand::Decorations(!hide));
+            }
             Action::ToggleRecipe => {
                 self.settings.recipe_panel = !self.settings.recipe_panel;
                 self.resize_for_recipe(ctx);
@@ -351,6 +388,12 @@ impl ShopApp {
         let body = Rect::from_min_max(Pos2::new(full.min.x, tabs.max.y), hint.max);
         style::gradient(&painter, body, style::BODY_TOP, style::BODY_BOTTOM);
 
+        if self.settings.hide_title_bar {
+            // Without Windows' title bar, the empty parts of the top row and the tab strip
+            // move the window. The buttons on them are added later and take their clicks.
+            let response = ui.interact(top.union(tabs), Id::unique("window_drag"), Sense::click_and_drag());
+            drag_window(ui, &response);
+        }
         action = self.top_row(ui, top).or(action);
         action = self.tabs(ui, tabs).or(action);
 
@@ -392,13 +435,22 @@ impl ShopApp {
         // Like Dota's, the « button sits on the edge that faces the recipe panel.
         let shop_right = self.settings.shop_side == Side::Right;
         let toggle_size = Vec2::new(24.0, size);
-        let (toggle, left, right) = if shop_right {
+        // Without Windows' title bar, minimize and close sit on the shop's outer edge.
+        let controls_w = if self.settings.hide_title_bar { 2.0 * WINDOW_BUTTON.x + 2.0 } else { 0.0 };
+        let (toggle, left, right, controls_x) = if shop_right {
             let r = Rect::from_min_size(Pos2::new(rect.min.x + 8.0, y - size / 2.0), toggle_size);
-            (r, r.max.x + 8.0, rect.max.x - 16.0)
+            let controls_x = rect.max.x - 4.0 - controls_w;
+            let right = if controls_w > 0.0 { controls_x - 10.0 } else { rect.max.x - 16.0 };
+            (r, r.max.x + 8.0, right, controls_x)
         } else {
             let r = Rect::from_min_size(Pos2::new(rect.max.x - 8.0 - toggle_size.x, y - size / 2.0), toggle_size);
-            (r, rect.min.x + 16.0, r.min.x - 10.0)
+            let controls_x = rect.min.x + 4.0;
+            let left = if controls_w > 0.0 { controls_x + controls_w + 10.0 } else { rect.min.x + 16.0 };
+            (r, left, r.min.x - 10.0, controls_x)
         };
+        if self.settings.hide_title_bar {
+            self.window_buttons(ui, &painter, Pos2::new(controls_x, y - WINDOW_BUTTON.y / 2.0));
+        }
         let gear = Rect::from_center_size(Pos2::new(right - size / 2.0, y), Vec2::splat(size));
         let columns = gear.translate(Vec2::new(-(size + 10.0), 0.0));
         let grid = columns.translate(Vec2::new(-(size + 4.0), 0.0));
@@ -440,6 +492,32 @@ impl ShopApp {
         self.paint_texture(&painter, Rect::from_center_size(gear.center(), Vec2::splat(22.0)), "_gear", tint);
         let response = response.on_hover_text(self.t("Ajustes", "Settings"));
         self.settings_menu(&response).or(action)
+    }
+
+    /// Minimize and close, for when Windows' title bar is hidden.
+    fn window_buttons(&self, ui: &egui::Ui, painter: &Painter, at: Pos2) {
+        let minimize = Rect::from_min_size(at, WINDOW_BUTTON);
+        let close = minimize.translate(Vec2::new(WINDOW_BUTTON.x + 2.0, 0.0));
+        for (r, closing) in [(minimize, false), (close, true)] {
+            let response = ui.interact(r, Id::unique(("window", closing)), Sense::click());
+            if response.hovered() {
+                let fill = if closing { Color32::from_rgb(196, 43, 28) } else { style::BUTTON_HOVER };
+                painter.rect_filled(r, 3.0, fill);
+            }
+            let color = if response.hovered() { Color32::WHITE } else { style::TAB_TEXT };
+            let (c, stroke) = (r.center(), Stroke::new(1.5, color));
+            if closing {
+                painter.line_segment([c + Vec2::new(-5.0, -5.0), c + Vec2::new(5.0, 5.0)], stroke);
+                painter.line_segment([c + Vec2::new(5.0, -5.0), c + Vec2::new(-5.0, 5.0)], stroke);
+            } else {
+                painter.hline(c.x - 5.0..=c.x + 5.0, c.y, stroke);
+            }
+            let tip = if closing { self.t("Cerrar", "Close") } else { self.t("Minimizar", "Minimize") };
+            if response.on_hover_text(tip).clicked() {
+                let command = if closing { ViewportCommand::Close } else { ViewportCommand::Minimized(true) };
+                ui.ctx().send_viewport_cmd(command);
+            }
+        }
     }
 
     fn search_field(&mut self, ui: &mut egui::Ui, painter: &Painter, field: Rect) {
@@ -531,6 +609,25 @@ impl ShopApp {
                         }
                     }
                 });
+                ui.separator();
+
+                heading(ui, self.t("Escala", "Scale"));
+                ui.horizontal(|ui| {
+                    for zoom in ZOOMS {
+                        let text = RichText::new(format!("{:.0}%", zoom * 100.0)).font(regular(15.0));
+                        if ui.selectable_label((self.settings.zoom - zoom).abs() < 0.01, text).clicked() {
+                            action = Some(Action::Zoom(zoom));
+                        }
+                    }
+                });
+                ui.separator();
+
+                heading(ui, self.t("Ventana", "Window"));
+                let mut hide = self.settings.hide_title_bar;
+                let label = self.t("Ocultar la barra de título", "Hide the title bar");
+                if ui.checkbox(&mut hide, RichText::new(label).font(regular(15.0))).changed() {
+                    action = Some(Action::HideTitleBar(hide));
+                }
             });
         action
     }
@@ -824,7 +921,11 @@ impl ShopApp {
         let note = item.listed_cost > 0 && item.listed_cost != item.cost;
         let extra_line = note || item.unreleased;
         let text_h = name.size().y + 24.0 + if extra_line { 16.0 } else { 0.0 };
-        let (rect, _) = ui.allocate_exact_size(Vec2::new(width, text_h.max(icon_size.y) + 28.0), Sense::hover());
+        let sense = if self.settings.hide_title_bar { Sense::click_and_drag() } else { Sense::hover() };
+        let (rect, response) = ui.allocate_exact_size(Vec2::new(width, text_h.max(icon_size.y) + 28.0), sense);
+        if self.settings.hide_title_bar {
+            drag_window(ui, &response);
+        }
         let painter = ui.painter();
         style::gradient(painter, rect, style::TIP_HEADER_TOP, style::TIP_HEADER_BOTTOM);
         painter.hline(rect.x_range(), rect.max.y - 0.5, Stroke::new(1.0, Color32::from_rgb(52, 57, 62)));
@@ -1021,6 +1122,52 @@ fn connector(painter: &Painter, from: Option<Pos2>, icon: Rect) {
     painter.line_segment([Pos2::new(from.x, y), Pos2::new(icon.min.x, y)], line);
 }
 
+/// The next size in [`ZOOMS`] up (`step` 1) or down (-1) from `zoom`, or 100% (0).
+fn step_zoom(zoom: f32, step: i32) -> f32 {
+    match step {
+        0 => 1.0,
+        1 => ZOOMS.into_iter().find(|&z| z > zoom + 0.01).unwrap_or(ZOOMS[ZOOMS.len() - 1]),
+        _ => ZOOMS.into_iter().rev().find(|&z| z < zoom - 0.01).unwrap_or(ZOOMS[0]),
+    }
+}
+
+/// Moves the window while `response` is dragged, and maximizes or restores it on a
+/// double click, as Windows' title bar does.
+fn drag_window(ui: &egui::Ui, response: &Response) {
+    if response.drag_started_by(PointerButton::Primary) {
+        ui.ctx().send_viewport_cmd(ViewportCommand::StartDrag);
+    }
+    if response.double_clicked() {
+        let maximized = ui.input(|i| i.viewport().maximized.unwrap_or(false));
+        ui.ctx().send_viewport_cmd(ViewportCommand::Maximized(!maximized));
+    }
+}
+
+/// Without Windows' frame the window's edges no longer resize it; these strips along them
+/// do. Added after everything else, so they win over what lies under them.
+fn resize_edges(ui: &egui::Ui, window: Rect) {
+    use egui::{CursorIcon as C, ResizeDirection as D};
+    if ui.input(|i| i.viewport().maximized.unwrap_or(false)) {
+        return;
+    }
+    let (edge, corner) = (5.0, 14.0);
+    let (min, max) = (window.min, window.max);
+    let zones = [
+        (Rect::from_min_max(Pos2::new(min.x, max.y - corner), Pos2::new(min.x + corner, max.y)), D::SouthWest, C::ResizeSouthWest),
+        (Rect::from_min_max(Pos2::new(max.x - corner, max.y - corner), max), D::SouthEast, C::ResizeSouthEast),
+        (Rect::from_min_max(min, Pos2::new(min.x + edge, max.y)), D::West, C::ResizeWest),
+        (Rect::from_min_max(Pos2::new(max.x - edge, min.y), max), D::East, C::ResizeEast),
+        (Rect::from_min_max(Pos2::new(min.x, max.y - edge), max), D::South, C::ResizeSouth),
+        (Rect::from_min_max(min, Pos2::new(max.x, min.y + 3.0)), D::North, C::ResizeNorth),
+    ];
+    for (i, (zone, direction, cursor)) in zones.into_iter().enumerate() {
+        let response = ui.interact(zone, Id::unique(("resize", i)), Sense::drag()).on_hover_cursor(cursor);
+        if response.drag_started_by(PointerButton::Primary) {
+            ui.ctx().send_viewport_cmd(ViewportCommand::BeginResize(direction));
+        }
+    }
+}
+
 /// Dota's « / » button: two chevrons pointing left or right.
 fn double_chevron(painter: &Painter, center: Pos2, left: bool, color: Color32) {
     let stroke = Stroke::new(1.8, color);
@@ -1057,6 +1204,11 @@ impl eframe::App for ShopApp {
         if std::mem::take(&mut self.first_frame) {
             style::dark_title_bar(frame);
         }
+        let window = ui.max_rect();
+        if let Some(size) = self.resize_to.take() {
+            ui.ctx().send_viewport_cmd(ViewportCommand::MinInnerSize(MIN_SIZE));
+            ui.ctx().send_viewport_cmd(ViewportCommand::InnerSize(size));
+        }
         let mut action = None;
         if self.settings.recipe_panel {
             let panel = match self.settings.shop_side {
@@ -1081,13 +1233,31 @@ impl eframe::App for ShopApp {
                 .show(ui, |ui| action = self.shop(ui));
         }
 
-        let (back, escape, find) = ui.input(|i| {
+        if self.settings.hide_title_bar {
+            resize_edges(ui, window);
+        }
+
+        let (back, escape, find, zoom_step) = ui.input(|i| {
+            let command = i.modifiers.command;
+            let zoom_step = if command && (i.key_pressed(egui::Key::Plus) || i.key_pressed(egui::Key::Equals)) {
+                Some(1)
+            } else if command && i.key_pressed(egui::Key::Minus) {
+                Some(-1)
+            } else if command && i.key_pressed(egui::Key::Num0) {
+                Some(0)
+            } else {
+                None
+            };
             (
                 i.pointer.button_pressed(PointerButton::Extra1),
                 i.key_pressed(egui::Key::Escape),
-                i.modifiers.command && i.key_pressed(egui::Key::F),
+                command && i.key_pressed(egui::Key::F),
+                zoom_step,
             )
         });
+        if let Some(step) = zoom_step {
+            action = Some(Action::Zoom(step_zoom(self.settings.zoom, step)));
+        }
         if back {
             action = Some(Action::Back);
         }
@@ -1141,7 +1311,17 @@ fn fold(s: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::fold;
+    use super::{fold, step_zoom};
+
+    #[test]
+    fn zoom_steps_through_the_offered_sizes() {
+        assert_eq!(step_zoom(1.0, 1), 1.1);
+        assert_eq!(step_zoom(1.1, -1), 1.0);
+        assert_eq!(step_zoom(1.5, 1), 1.5);
+        assert_eq!(step_zoom(0.9, -1), 0.9);
+        assert_eq!(step_zoom(1.17, 1), 1.25, "a size set by hand steps to the next offered one");
+        assert_eq!(step_zoom(1.5, 0), 1.0);
+    }
 
     #[test]
     fn fold_ignores_case_and_accents() {
