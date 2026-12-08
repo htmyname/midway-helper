@@ -1,0 +1,4849 @@
+{
+ "source": "Dota 2 game files (dark_carnival addon + pak01)",
+ "ui": {
+  "search": {
+   "name_en": "Search Items",
+   "name_es": "Buscar objetos"
+  },
+  "search_results": {
+   "name_en": "SEARCH RESULTS",
+   "name_es": "RESULTADOS DE BÚSQUEDA"
+  },
+  "no_results": {
+   "name_en": "No matches were found.",
+   "name_es": "No se han encontrado coincidencias."
+  },
+  "recipe": {
+   "name_en": "Recipe",
+   "name_es": "Receta"
+  },
+  "antique": {
+   "name_en": "Antique",
+   "name_es": "Antigüedad"
+  }
+ },
+ "shop": [
+  {
+   "id": "basics",
+   "name_en": "BASICS",
+   "name_es": "BÁSICOS",
+   "categories": [
+    {
+     "name_en": "Attributes",
+     "name_es": "Atributos",
+     "items": [
+      "item_gauntlets",
+      "item_slippers",
+      "item_mantle",
+      "item_circlet",
+      "item_belt_of_strength",
+      "item_boots_of_elves",
+      "item_robe",
+      "item_crown",
+      "item_ogre_axe",
+      "item_blade_of_alacrity",
+      "item_staff_of_wizardry",
+      "item_diadem",
+      "item_ghost"
+     ]
+    },
+    {
+     "name_en": "Equipment",
+     "name_es": "Equipamiento",
+     "items": [
+      "item_quelling_blade",
+      "item_ring_of_protection",
+      "item_blades_of_attack",
+      "item_orb_of_frost",
+      "item_gloves",
+      "item_chainmail",
+      "item_broadsword",
+      "item_blight_stone",
+      "item_quarterstaff",
+      "item_splintmail",
+      "item_claymore",
+      "item_orb_of_venom",
+      "item_blitz_knuckles",
+      "item_helm_of_iron_will",
+      "item_mithril_hammer"
+     ]
+    },
+    {
+     "name_en": "Miscellaneous",
+     "name_es": "Misceláneo",
+     "items": [
+      "item_ring_of_regen",
+      "item_sobi_mask",
+      "item_wind_lace",
+      "item_fluffy_hat",
+      "item_wizard_hat",
+      "item_boots",
+      "item_voodoo_mask",
+      "item_shawl",
+      "item_shadow_amulet",
+      "item_lifesteal",
+      "item_cloak",
+      "item_chasm_stone",
+      "item_blink"
+     ]
+    },
+    {
+     "name_en": "SECRET SHOP",
+     "name_es": "TIENDA SECRETA",
+     "items": [
+      "item_ring_of_health",
+      "item_void_stone",
+      "item_talisman_of_evasion",
+      "item_platemail",
+      "item_ring_of_tarrasque",
+      "item_tiara_of_selemene",
+      "item_hyperstone",
+      "item_demon_edge",
+      "item_vitality_booster",
+      "item_energy_booster",
+      "item_point_booster",
+      "item_relic",
+      "item_reaver",
+      "item_eagle",
+      "item_mystic_staff",
+      "item_ultimate_orb"
+     ]
+    },
+    {
+     "name_en": "Others",
+     "name_es": "Otros",
+     "items": [
+      "item_necronomicon_3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "upgrades",
+   "name_en": "UPGRADES",
+   "name_es": "MEJORAS",
+   "categories": [
+    {
+     "name_en": "Accessories",
+     "name_es": "Accesorios",
+     "items": [
+      "item_bracer",
+      "item_wraith_band",
+      "item_null_talisman",
+      "item_power_treads",
+      "item_soul_ring",
+      "item_phase_boots",
+      "item_falcon_blade",
+      "item_pers",
+      "item_oblivion_staff",
+      "item_mask_of_madness",
+      "item_moon_shard"
+     ]
+    },
+    {
+     "name_en": "Support",
+     "name_es": "Apoyo",
+     "items": [
+      "item_ring_of_basilius",
+      "item_headdress",
+      "item_tranquil_boots",
+      "item_arcane_boots",
+      "item_mekansm",
+      "item_ancient_janggo",
+      "item_force_staff",
+      "item_guardian_greaves",
+      "item_boots_of_bearing",
+      "item_caduceus",
+      "item_glimmer_cape",
+      "item_pipe"
+     ]
+    },
+    {
+     "name_en": "Magical",
+     "name_es": "Mágico",
+     "items": [
+      "item_veil_of_discord",
+      "item_rod_of_atos",
+      "item_cyclone",
+      "item_bloodstone",
+      "item_gungir",
+      "item_wind_waker",
+      "item_aether_lens",
+      "item_phylactery",
+      "item_dagon",
+      "item_dagon_2",
+      "item_dagon_3",
+      "item_dagon_4",
+      "item_dagon_5",
+      "item_orchid",
+      "item_ultimate_scepter",
+      "item_crellas_crozier",
+      "item_octarine_core",
+      "item_bloodthorn",
+      "item_refresher",
+      "item_ethereal_blade"
+     ]
+    },
+    {
+     "name_en": "Armor",
+     "name_es": "Armadura",
+     "items": [
+      "item_buckler",
+      "item_pavise",
+      "item_vanguard",
+      "item_armlet",
+      "item_vladmir",
+      "item_solar_crest",
+      "item_crimson_guard",
+      "item_berserkers_sabatons",
+      "item_ristuls_devotion",
+      "item_consecrated_wraps",
+      "item_soul_booster",
+      "item_black_king_bar",
+      "item_shivas_guard",
+      "item_assault",
+      "item_heart"
+     ]
+    },
+    {
+     "name_en": "Weapons",
+     "name_es": "Armas",
+     "items": [
+      "item_lesser_crit",
+      "item_basher",
+      "item_maelstrom",
+      "item_greater_crit",
+      "item_abyssal_blade",
+      "item_mjollnir",
+      "item_mage_slayer",
+      "item_desolator",
+      "item_bfury",
+      "item_manta",
+      "item_radiance",
+      "item_monkey_king_bar",
+      "item_satanic",
+      "item_butterfly"
+     ]
+    },
+    {
+     "name_en": "ARMAMENTS",
+     "name_es": "ARMAMENTO",
+     "items": [
+      "item_sange",
+      "item_yasha",
+      "item_kaya",
+      "item_dragon_lance",
+      "item_kaya_and_sange",
+      "item_sange_and_yasha",
+      "item_yasha_and_kaya",
+      "item_hurricane_pike",
+      "item_echo_sabre",
+      "item_diffusal_blade",
+      "item_witch_blade",
+      "item_specialists_array",
+      "item_harpoon",
+      "item_disperser",
+      "item_devastator",
+      "item_hydras_breath",
+      "item_overwhelming_blink",
+      "item_swift_blink",
+      "item_arcane_blink",
+      "item_skadi"
+     ]
+    },
+    {
+     "name_en": "Others",
+     "name_es": "Otros",
+     "items": [
+      "item_broom_handle",
+      "item_vampire_fangs"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "antiques",
+   "name_en": "Event",
+   "name_es": "Evento",
+   "categories": [
+    {
+     "name_en": "Antiques",
+     "name_es": "Antigüedades",
+     "items": [
+      "item_dc_minotaur_horn",
+      "item_dc_khanda",
+      "item_dc_timeless_relic",
+      "item_dc_force_boots",
+      "item_dc_paladin_sword",
+      "item_dc_princes_knife",
+      "item_dc_havoc_hammer",
+      "item_dc_spell_prism",
+      "item_treads_of_ermacor",
+      "item_wand_of_the_brine",
+      "item_dc_telescope",
+      "item_dc_elven_tunic",
+      "item_dc_giants_ring",
+      "item_slippers_of_the_abyss",
+      "item_dc_trickster_cloak",
+      "item_watchers_gaze",
+      "item_necronomicon_4",
+      "item_dc_ballista",
+      "item_dc_penta_edged_sword",
+      "item_dc_trident",
+      "item_dc_devils_will"
+     ]
+    },
+    {
+     "name_en": "Upgradable",
+     "name_es": "Mejorables",
+     "items": [
+      "item_dc_keen_optic",
+      "item_dc_fairy_trinket",
+      "item_pelt_of_the_old_wolf",
+      "item_dc_quickening_charm",
+      "item_dc_vambrace",
+      "item_dc_enchanted_quiver"
+     ]
+    },
+    {
+     "name_en": "Event items",
+     "name_es": "Objetos del evento",
+     "items": [
+      "item_dark_carnival_unwavering_condition",
+      "item_dc_tranquil_boots",
+      "item_dc_explosive_spring",
+      "item_dc_tesla_coil",
+      "item_dc_ironwood_tree",
+      "item_dc_cluster_bomb",
+      "item_dc_bronze_legion_gauntlets",
+      "item_dc_boots_of_bearing",
+      "item_dc_mistwoods_striders",
+      "item_dc_crusaders_sabatons",
+      "item_dc_tomokan_ballista",
+      "item_dc_divine_regalia",
+      "item_dc_bandits_arbalest",
+      "item_dc_pyrebrand",
+      "item_dc_stygian_desolator",
+      "item_dc_demolitionists_boots"
+     ]
+    }
+   ]
+  }
+ ],
+ "items": {
+  "item_abyssal_blade": {
+   "name_en": "Abyssal Blade",
+   "name_es": "Hoja Abisal",
+   "cost": 6150,
+   "listed_cost": 6150,
+   "icon": "icons/item_abyssal_blade.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_basher",
+      "item_dragon_lance"
+     ],
+     "scroll_cost": 1275,
+     "build_cost": 6150
+    }
+   ],
+   "used_in": []
+  },
+  "item_aether_lens": {
+   "name_en": "Aether Lens",
+   "name_es": "Lente Etérea",
+   "cost": 2100,
+   "listed_cost": 2100,
+   "icon": "icons/item_aether_lens.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_energy_booster",
+      "item_void_stone"
+     ],
+     "scroll_cost": 600,
+     "build_cost": 2100
+    }
+   ],
+   "used_in": [
+    "item_dc_cluster_bomb",
+    "item_dc_force_boots",
+    "item_dc_telescope"
+   ]
+  },
+  "item_ancient_janggo": {
+   "name_en": "Drum of Endurance",
+   "name_es": "Tambor de la Resistencia",
+   "cost": 1625,
+   "listed_cost": 1625,
+   "icon": "icons/item_ancient_janggo.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_headdress",
+      "item_belt_of_strength",
+      "item_wind_lace"
+     ],
+     "scroll_cost": 525,
+     "build_cost": 1625
+    }
+   ],
+   "used_in": [
+    "item_boots_of_bearing",
+    "item_dc_boots_of_bearing",
+    "item_dc_mistwoods_striders"
+   ]
+  },
+  "item_arcane_blink": {
+   "name_en": "Arcane Blink",
+   "name_es": "Traslación Arcana",
+   "cost": 6800,
+   "listed_cost": 6800,
+   "icon": "icons/item_arcane_blink.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_blink",
+      "item_mystic_staff"
+     ],
+     "scroll_cost": 1750,
+     "build_cost": 6800
+    }
+   ],
+   "used_in": []
+  },
+  "item_arcane_boots": {
+   "name_en": "Arcane Boots",
+   "name_es": "Botas Arcanas",
+   "cost": 1500,
+   "listed_cost": 1500,
+   "icon": "icons/item_arcane_boots.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_boots",
+      "item_ring_of_basilius",
+      "item_wizard_hat"
+     ],
+     "scroll_cost": 325,
+     "build_cost": 1500
+    }
+   ],
+   "used_in": [
+    "item_dc_demolitionists_boots",
+    "item_dc_mistwoods_striders",
+    "item_guardian_greaves"
+   ]
+  },
+  "item_armlet": {
+   "name_en": "Armlet of Mordiggian",
+   "name_es": "Brazalete de Mordiggian",
+   "cost": 2500,
+   "listed_cost": 2500,
+   "icon": "icons/item_armlet.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_helm_of_iron_will",
+      "item_gloves",
+      "item_blades_of_attack"
+     ],
+     "scroll_cost": 625,
+     "build_cost": 2500
+    }
+   ],
+   "used_in": [
+    "item_berserkers_sabatons",
+    "item_dc_bronze_legion_gauntlets"
+   ]
+  },
+  "item_assault": {
+   "name_en": "Assault Cuirass",
+   "name_es": "Coraza de Asalto",
+   "cost": 5125,
+   "listed_cost": 5125,
+   "icon": "icons/item_assault.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_buckler",
+      "item_hyperstone",
+      "item_platemail"
+     ],
+     "scroll_cost": 1300,
+     "build_cost": 5125
+    }
+   ],
+   "used_in": []
+  },
+  "item_basher": {
+   "name_en": "Skull Basher",
+   "name_es": "Aplastacráneos",
+   "cost": 2875,
+   "listed_cost": 2875,
+   "icon": "icons/item_basher.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_mithril_hammer",
+      "item_belt_of_strength"
+     ],
+     "scroll_cost": 825,
+     "build_cost": 2875
+    }
+   ],
+   "used_in": [
+    "item_abyssal_blade"
+   ]
+  },
+  "item_belt_of_strength": {
+   "name_en": "Belt of Strength",
+   "name_es": "Cinturón de Fuerza",
+   "cost": 450,
+   "listed_cost": 450,
+   "icon": "icons/item_belt_of_strength.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_ancient_janggo",
+    "item_basher",
+    "item_dragon_lance",
+    "item_power_treads",
+    "item_sange"
+   ]
+  },
+  "item_berserkers_sabatons": {
+   "name_en": "Sabatons of Mordiggian",
+   "name_es": "Escarpes de Mordiggian",
+   "cost": 5950,
+   "listed_cost": 5950,
+   "icon": "icons/item_berserkers_sabatons.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_phase_boots",
+      "item_armlet"
+     ],
+     "scroll_cost": 2000,
+     "build_cost": 5950
+    }
+   ],
+   "used_in": []
+  },
+  "item_bfury": {
+   "name_en": "Battle Fury",
+   "name_es": "Furia de Batalla",
+   "cost": 3900,
+   "listed_cost": 3900,
+   "icon": "icons/item_bfury.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_pers",
+      "item_broadsword",
+      "item_broadsword",
+      "item_quelling_blade"
+     ],
+     "scroll_cost": 400,
+     "build_cost": 3900
+    }
+   ],
+   "used_in": []
+  },
+  "item_black_king_bar": {
+   "name_en": "Black King Bar",
+   "name_es": "Vara del Rey Negro",
+   "cost": 4050,
+   "listed_cost": 4050,
+   "icon": "icons/item_black_king_bar.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_mithril_hammer",
+      "item_ogre_axe"
+     ],
+     "scroll_cost": 1450,
+     "build_cost": 4050
+    }
+   ],
+   "used_in": []
+  },
+  "item_blade_of_alacrity": {
+   "name_en": "Blade of Alacrity",
+   "name_es": "Cuchilla de Presteza",
+   "cost": 1000,
+   "listed_cost": 1000,
+   "icon": "icons/item_blade_of_alacrity.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_diffusal_blade",
+    "item_dragon_lance",
+    "item_specialists_array",
+    "item_ultimate_scepter",
+    "item_yasha"
+   ]
+  },
+  "item_blades_of_attack": {
+   "name_en": "Blades of Attack",
+   "name_es": "Cuchillas de Ataque",
+   "cost": 450,
+   "listed_cost": 450,
+   "icon": "icons/item_blades_of_attack.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_armlet",
+    "item_falcon_blade",
+    "item_lesser_crit",
+    "item_mage_slayer",
+    "item_phase_boots",
+    "item_vladmir"
+   ]
+  },
+  "item_blight_stone": {
+   "name_en": "Orb of Blight",
+   "name_es": "Orbe de Plaga",
+   "cost": 300,
+   "listed_cost": 300,
+   "icon": "icons/item_blight_stone.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_desolator",
+    "item_orb_of_corrosion"
+   ]
+  },
+  "item_blink": {
+   "name_en": "Blink Dagger",
+   "name_es": "Daga de Traslación",
+   "cost": 2250,
+   "listed_cost": 2250,
+   "icon": "icons/item_blink.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_arcane_blink",
+    "item_overwhelming_blink",
+    "item_swift_blink"
+   ]
+  },
+  "item_blitz_knuckles": {
+   "name_en": "Blitz Knuckles",
+   "name_es": "Puños de Ataque",
+   "cost": 1000,
+   "listed_cost": 1000,
+   "icon": "icons/item_blitz_knuckles.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_dc_bandits_arbalest",
+    "item_dc_grove_bow",
+    "item_invis_sword",
+    "item_monkey_king_bar",
+    "item_oblivion_staff"
+   ]
+  },
+  "item_bloodstone": {
+   "name_en": "Bloodstone",
+   "name_es": "Piedra de Sangre",
+   "cost": 4700,
+   "listed_cost": 4700,
+   "icon": "icons/item_bloodstone.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_veil_of_discord",
+      "item_soul_booster"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 4700
+    }
+   ],
+   "used_in": [
+    "item_dc_ofrenda"
+   ]
+  },
+  "item_bloodthorn": {
+   "name_en": "Bloodthorn",
+   "name_es": "Espina Sangrienta",
+   "cost": 6250,
+   "listed_cost": 6250,
+   "icon": "icons/item_bloodthorn.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_orchid",
+      "item_oblivion_staff"
+     ],
+     "scroll_cost": 1350,
+     "build_cost": 6250
+    }
+   ],
+   "used_in": []
+  },
+  "item_boots": {
+   "name_en": "Boots of Speed",
+   "name_es": "Botas de Velocidad",
+   "cost": 500,
+   "listed_cost": 500,
+   "icon": "icons/item_boots.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_arcane_boots",
+    "item_dc_force_boots",
+    "item_dc_tranquil_boots",
+    "item_phase_boots",
+    "item_power_treads",
+    "item_tranquil_boots",
+    "item_travel_boots"
+   ]
+  },
+  "item_boots_of_bearing": {
+   "name_en": "Boots of Bearing",
+   "name_es": "Botas de Porte",
+   "cost": 4225,
+   "listed_cost": 4225,
+   "icon": "icons/item_boots_of_bearing.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_tranquil_boots",
+      "item_ancient_janggo",
+      "item_ring_of_tarrasque"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 4225
+    }
+   ],
+   "used_in": []
+  },
+  "item_boots_of_elves": {
+   "name_en": "Band of Elvenskin",
+   "name_es": "Banda de Piel Élfica",
+   "cost": 450,
+   "listed_cost": 450,
+   "icon": "icons/item_boots_of_elves.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_dc_grove_bow",
+    "item_power_treads",
+    "item_yasha"
+   ]
+  },
+  "item_bracer": {
+   "name_en": "Bracer",
+   "name_es": "Brazalete",
+   "cost": 505,
+   "listed_cost": 505,
+   "icon": "icons/item_bracer.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_circlet",
+      "item_gauntlets"
+     ],
+     "scroll_cost": 210,
+     "build_cost": 505
+    }
+   ],
+   "used_in": [
+    "item_dc_bronze_legion_gauntlets",
+    "item_dc_vambrace"
+   ]
+  },
+  "item_broadsword": {
+   "name_en": "Broadsword",
+   "name_es": "Espada Ancha",
+   "cost": 1000,
+   "listed_cost": 1000,
+   "icon": "icons/item_broadsword.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_bfury",
+    "item_blade_mail",
+    "item_dc_enchanted_quiver",
+    "item_dc_penta_edged_sword",
+    "item_echo_sabre",
+    "item_specialists_array"
+   ]
+  },
+  "item_broom_handle": {
+   "name_en": "Broom Handle",
+   "name_es": "Palo de Escoba",
+   "cost": 600,
+   "listed_cost": 0,
+   "icon": "icons/item_broom_handle.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_ring_of_protection",
+      "item_quelling_blade"
+     ],
+     "scroll_cost": 325,
+     "build_cost": 600
+    }
+   ],
+   "used_in": [
+    "item_dc_penta_edged_sword"
+   ]
+  },
+  "item_buckler": {
+   "name_en": "Buckler",
+   "name_es": "Broquel",
+   "cost": 425,
+   "listed_cost": 425,
+   "icon": "icons/item_buckler.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_assault",
+    "item_crimson_guard",
+    "item_vladmir"
+   ]
+  },
+  "item_butterfly": {
+   "name_en": "Butterfly",
+   "name_es": "Mariposa",
+   "cost": 5000,
+   "listed_cost": 5000,
+   "icon": "icons/item_butterfly.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_eagle",
+      "item_talisman_of_evasion",
+      "item_quarterstaff"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 5000
+    }
+   ],
+   "used_in": []
+  },
+  "item_caduceus": {
+   "name_en": "Caduceus",
+   "name_es": "Caduceo",
+   "cost": 5400,
+   "listed_cost": 5400,
+   "icon": "icons/item_caduceus.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_force_staff",
+      "item_phylactery"
+     ],
+     "scroll_cost": 600,
+     "build_cost": 5400
+    }
+   ],
+   "used_in": []
+  },
+  "item_chainmail": {
+   "name_en": "Chainmail",
+   "name_es": "Cota de Malla",
+   "cost": 500,
+   "listed_cost": 500,
+   "icon": "icons/item_chainmail.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_essence_distiller",
+    "item_mekansm",
+    "item_phase_boots",
+    "item_solar_crest",
+    "item_witch_blade"
+   ]
+  },
+  "item_chasm_stone": {
+   "name_en": "Chasm Stone",
+   "name_es": "Piedra del Abismo",
+   "cost": 900,
+   "listed_cost": 900,
+   "icon": "icons/item_chasm_stone.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_dc_cluster_bomb",
+    "item_dc_conjurers_catalyst",
+    "item_dc_havoc_hammer",
+    "item_dc_ironwood_tree",
+    "item_dc_ofrenda",
+    "item_gungir",
+    "item_shivas_guard"
+   ]
+  },
+  "item_circlet": {
+   "name_en": "Circlet",
+   "name_es": "Tiara",
+   "cost": 155,
+   "listed_cost": 155,
+   "icon": "icons/item_circlet.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_bracer",
+    "item_null_talisman",
+    "item_urn_of_shadows",
+    "item_wraith_band"
+   ]
+  },
+  "item_claymore": {
+   "name_en": "Claymore",
+   "name_es": "Claymore",
+   "cost": 1350,
+   "listed_cost": 1350,
+   "icon": "icons/item_claymore.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_invis_sword",
+    "item_lesser_crit",
+    "item_orchid",
+    "item_satanic"
+   ]
+  },
+  "item_cloak": {
+   "name_en": "Cloak",
+   "name_es": "Capa",
+   "cost": 900,
+   "listed_cost": 900,
+   "icon": "icons/item_cloak.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_mage_slayer",
+    "item_pipe"
+   ]
+  },
+  "item_consecrated_wraps": {
+   "name_en": "Consecrated Wraps",
+   "name_es": "Envolturas Consagradas",
+   "cost": 2600,
+   "listed_cost": 2600,
+   "icon": "icons/item_consecrated_wraps.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_vitality_booster",
+      "item_shawl",
+      "item_crown"
+     ],
+     "scroll_cost": 700,
+     "build_cost": 2600
+    }
+   ],
+   "used_in": []
+  },
+  "item_crellas_crozier": {
+   "name_en": "Crella's Crozier",
+   "name_es": "Báculo de Crella",
+   "cost": 4800,
+   "listed_cost": 4800,
+   "icon": "icons/item_crellas_crozier.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_ghost",
+      "item_soul_booster"
+     ],
+     "scroll_cost": 300,
+     "build_cost": 4800
+    }
+   ],
+   "used_in": []
+  },
+  "item_crimson_guard": {
+   "name_en": "Crimson Guard",
+   "name_es": "Protector Carmesí",
+   "cost": 3725,
+   "listed_cost": 3725,
+   "icon": "icons/item_crimson_guard.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_vanguard",
+      "item_buckler",
+      "item_helm_of_iron_will"
+     ],
+     "scroll_cost": 625,
+     "build_cost": 3725
+    }
+   ],
+   "used_in": []
+  },
+  "item_crown": {
+   "name_en": "Crown",
+   "name_es": "Corona",
+   "cost": 450,
+   "listed_cost": 450,
+   "icon": "icons/item_crown.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_consecrated_wraps",
+    "item_dagon",
+    "item_helm_of_the_dominator",
+    "item_holy_locket",
+    "item_meteor_hammer"
+   ]
+  },
+  "item_cyclone": {
+   "name_en": "Eul's Scepter of Divinity",
+   "name_es": "Cetro de Divinidad de Eul",
+   "cost": 2600,
+   "listed_cost": 2600,
+   "icon": "icons/item_cyclone.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_staff_of_wizardry",
+      "item_void_stone",
+      "item_wind_lace"
+     ],
+     "scroll_cost": 675,
+     "build_cost": 2600
+    }
+   ],
+   "used_in": [
+    "item_wind_waker"
+   ]
+  },
+  "item_dagon": {
+   "name_en": "Dagon",
+   "name_es": "Dagón",
+   "cost": 3000,
+   "listed_cost": 3000,
+   "icon": "icons/item_dagon.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_point_booster",
+      "item_crown",
+      "item_wizard_hat"
+     ],
+     "scroll_cost": 1100,
+     "build_cost": 3000
+    }
+   ],
+   "used_in": [
+    "item_dagon_2"
+   ]
+  },
+  "item_dagon_2": {
+   "name_en": "Dagon (level 2)",
+   "name_es": "Dagón (nivel 2)",
+   "cost": 4100,
+   "listed_cost": 4100,
+   "icon": "icons/item_dagon_2.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_dagon"
+     ],
+     "scroll_cost": 1100,
+     "build_cost": 4100
+    }
+   ],
+   "used_in": [
+    "item_dagon_3"
+   ]
+  },
+  "item_dagon_3": {
+   "name_en": "Dagon (level 3)",
+   "name_es": "Dagón (nivel 3)",
+   "cost": 5200,
+   "listed_cost": 5200,
+   "icon": "icons/item_dagon_3.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_dagon_2"
+     ],
+     "scroll_cost": 1100,
+     "build_cost": 5200
+    }
+   ],
+   "used_in": [
+    "item_dagon_4"
+   ]
+  },
+  "item_dagon_4": {
+   "name_en": "Dagon (level 4)",
+   "name_es": "Dagón (nivel 4)",
+   "cost": 6300,
+   "listed_cost": 6300,
+   "icon": "icons/item_dagon_4.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_dagon_3"
+     ],
+     "scroll_cost": 1100,
+     "build_cost": 6300
+    }
+   ],
+   "used_in": [
+    "item_dagon_5"
+   ]
+  },
+  "item_dagon_5": {
+   "name_en": "Dagon (level 5)",
+   "name_es": "Dagón (nivel 5)",
+   "cost": 7400,
+   "listed_cost": 7400,
+   "icon": "icons/item_dagon_5.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_dagon_4"
+     ],
+     "scroll_cost": 1100,
+     "build_cost": 7400
+    }
+   ],
+   "used_in": [
+    "item_dc_devils_will"
+   ]
+  },
+  "item_dark_carnival_unwavering_condition": {
+   "name_en": "Unwavering Condition",
+   "name_es": "Condición Inquebrantable",
+   "cost": 0,
+   "listed_cost": 0,
+   "icon": "icons/item_dark_carnival_unwavering_condition.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": []
+  },
+  "item_dc_ballista": {
+   "name_en": "Ballista",
+   "name_es": "Balista",
+   "cost": 6500,
+   "listed_cost": 6500,
+   "icon": "icons/item_dc_ballista.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_dc_enchanted_quiver",
+      "item_dragon_lance"
+     ],
+     "scroll_cost": 1800,
+     "build_cost": 6500
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_bandits_arbalest": {
+   "name_en": "Bandit's Arbalest",
+   "name_es": "Arbalesta de la Bandida",
+   "cost": 5150,
+   "listed_cost": 0,
+   "icon": "icons/item_dc_bandits_arbalest.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_maelstrom",
+      "item_blitz_knuckles"
+     ],
+     "scroll_cost": 1200,
+     "build_cost": 5150
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_boots_of_bearing": {
+   "name_en": "Boots of Bearing",
+   "name_es": "Botas de Porte",
+   "cost": 4225,
+   "listed_cost": 4225,
+   "icon": "icons/item_dc_boots_of_bearing.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_dc_tranquil_boots",
+      "item_ancient_janggo",
+      "item_ring_of_tarrasque"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 4225
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_bronze_legion_gauntlets": {
+   "name_en": "Bronze Legion Gauntlets",
+   "name_es": "Guanteletes de la Legión de Bronce",
+   "cost": 4205,
+   "listed_cost": 0,
+   "icon": "icons/item_dc_bronze_legion_gauntlets.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_armlet",
+      "item_bracer"
+     ],
+     "scroll_cost": 1200,
+     "build_cost": 4205
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_cluster_bomb": {
+   "name_en": "Cluster Bomb",
+   "name_es": "Bomba de racimo",
+   "cost": 4200,
+   "listed_cost": 0,
+   "icon": null,
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": true,
+   "recipes": [
+    {
+     "components": [
+      "item_aether_lens",
+      "item_chasm_stone"
+     ],
+     "scroll_cost": 1200,
+     "build_cost": 4200
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_crusaders_sabatons": {
+   "name_en": "Crusader's Sabatons",
+   "name_es": "Escarpes del Cruzado",
+   "cost": 4350,
+   "listed_cost": 0,
+   "icon": "icons/item_dc_crusaders_sabatons.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_phase_boots",
+      "item_vanguard"
+     ],
+     "scroll_cost": 1200,
+     "build_cost": 4350
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_demolitionists_boots": {
+   "name_en": "Demolitionist's Boots",
+   "name_es": "Botas de Demolición",
+   "cost": 7200,
+   "listed_cost": 0,
+   "icon": null,
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": true,
+   "recipes": [
+    {
+     "components": [
+      "item_arcane_boots",
+      "item_octarine_core"
+     ],
+     "scroll_cost": 600,
+     "build_cost": 7200
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_devils_will": {
+   "name_en": "Devil's Will",
+   "name_es": "Voluntad del Diablo",
+   "cost": 8500,
+   "listed_cost": 8500,
+   "icon": "icons/item_dc_devils_will.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_dagon_5"
+     ],
+     "scroll_cost": 1100,
+     "build_cost": 8500
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_divine_regalia": {
+   "name_en": "Divine Regalia",
+   "name_es": "Gala Divina",
+   "cost": 5000,
+   "listed_cost": 5000,
+   "icon": "icons/item_dc_divine_regalia.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_relic",
+      "item_diadem"
+     ],
+     "scroll_cost": 600,
+     "build_cost": 5000
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_elven_tunic": {
+   "name_en": "Elven Tunic",
+   "name_es": "Túnica Élfica",
+   "cost": 5500,
+   "listed_cost": 5500,
+   "icon": "icons/item_dc_elven_tunic.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_pelt_of_the_old_wolf",
+      "item_hyperstone",
+      "item_talisman_of_evasion"
+     ],
+     "scroll_cost": 500,
+     "build_cost": 5500
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_enchanted_quiver": {
+   "name_en": "Enchanted Quiver",
+   "name_es": "Carcaj Encantado",
+   "cost": 2700,
+   "listed_cost": 2700,
+   "icon": "icons/item_dc_enchanted_quiver.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_broadsword",
+      "item_staff_of_wizardry"
+     ],
+     "scroll_cost": 700,
+     "build_cost": 2700
+    }
+   ],
+   "used_in": [
+    "item_dc_ballista"
+   ]
+  },
+  "item_dc_explosive_spring": {
+   "name_en": "Explosive Spring",
+   "name_es": "Muelle Explosivo",
+   "cost": 3850,
+   "listed_cost": 0,
+   "icon": null,
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": true,
+   "recipes": [
+    {
+     "components": [
+      "item_voodoo_mask",
+      "item_kaya"
+     ],
+     "scroll_cost": 1200,
+     "build_cost": 3850
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_fairy_trinket": {
+   "name_en": "Fairy's Trinket",
+   "name_es": "Baratija del Hada",
+   "cost": 850,
+   "listed_cost": 850,
+   "icon": "icons/item_dc_fairy_trinket.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_fluffy_hat",
+      "item_mantle"
+     ],
+     "scroll_cost": 460,
+     "build_cost": 850
+    }
+   ],
+   "used_in": [
+    "item_dc_timeless_relic"
+   ]
+  },
+  "item_dc_force_boots": {
+   "name_en": "Force Boots",
+   "name_es": "Botas de la Fuerza",
+   "cost": 4800,
+   "listed_cost": 4800,
+   "icon": "icons/item_dc_force_boots.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_boots",
+      "item_force_staff",
+      "item_aether_lens"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 4800
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_giants_ring": {
+   "name_en": "Giant's Ring",
+   "name_es": "Anillo del Gigante",
+   "cost": 5700,
+   "listed_cost": 5700,
+   "icon": "icons/item_dc_giants_ring.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_ring_of_health",
+      "item_reaver",
+      "item_ogre_axe"
+     ],
+     "scroll_cost": 1200,
+     "build_cost": 5700
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_havoc_hammer": {
+   "name_en": "Havoc Hammer",
+   "name_es": "Martillo de la Devastación",
+   "cost": 5300,
+   "listed_cost": 5300,
+   "icon": "icons/item_dc_havoc_hammer.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_reaver",
+      "item_chasm_stone",
+      "item_mithril_hammer"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 5300
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_ironwood_tree": {
+   "name_en": "Ironwood Tree",
+   "name_es": "Árbol de Madera Férrea",
+   "cost": 4100,
+   "listed_cost": 0,
+   "icon": "icons/item_dc_ironwood_tree.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_kaya",
+      "item_chasm_stone"
+     ],
+     "scroll_cost": 1200,
+     "build_cost": 4100
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_keen_optic": {
+   "name_en": "Keen Optic",
+   "name_es": "Óptica Ingeniosa",
+   "cost": 515,
+   "listed_cost": 600,
+   "icon": "icons/item_dc_keen_optic.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_sobi_mask",
+      "item_mantle"
+     ],
+     "scroll_cost": 200,
+     "build_cost": 515
+    }
+   ],
+   "used_in": [
+    "item_dc_telescope"
+   ]
+  },
+  "item_dc_khanda": {
+   "name_en": "Khanda",
+   "name_es": "Khanda",
+   "cost": 4600,
+   "listed_cost": 4600,
+   "icon": "icons/item_dc_khanda.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_phylactery",
+      "item_lesser_crit"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 4600
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_minotaur_horn": {
+   "name_en": "Minotaur Horn",
+   "name_es": "Cuerno de Minotauro",
+   "cost": 3925,
+   "listed_cost": 3925,
+   "icon": "icons/item_dc_minotaur_horn.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_sange",
+      "item_vanguard",
+      "item_wind_lace"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 3925
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_mistwoods_striders": {
+   "name_en": "Mistwoods Striders",
+   "name_es": "Zancadoras del Bosque Neblinoso",
+   "cost": 4325,
+   "listed_cost": 0,
+   "icon": "icons/item_dc_mistwoods_striders.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_arcane_boots",
+      "item_ancient_janggo"
+     ],
+     "scroll_cost": 1200,
+     "build_cost": 4325
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_paladin_sword": {
+   "name_en": "Paladin Sword",
+   "name_es": "Espada de Paladín",
+   "cost": 4850,
+   "listed_cost": 4950,
+   "icon": "icons/item_dc_paladin_sword.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_sange",
+      "item_vampire_fangs"
+     ],
+     "scroll_cost": 1000,
+     "build_cost": 4850
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_penta_edged_sword": {
+   "name_en": "Penta-Edged Sword",
+   "name_es": "Espada Pentafilo",
+   "cost": 6500,
+   "listed_cost": 6500,
+   "icon": "icons/item_dc_penta_edged_sword.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_broom_handle",
+      "item_broadsword",
+      "item_relic"
+     ],
+     "scroll_cost": 1500,
+     "build_cost": 6500
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_princes_knife": {
+   "name_en": "Prince's Knife",
+   "name_es": "Cuchillo del Príncipe",
+   "cost": 4975,
+   "listed_cost": 4700,
+   "icon": "icons/item_dc_princes_knife.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_falcon_blade",
+      "item_mage_slayer"
+     ],
+     "scroll_cost": 750,
+     "build_cost": 4975
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_pyrebrand": {
+   "name_en": "Pyrebrand",
+   "name_es": "Marca de Fuego",
+   "cost": 5700,
+   "listed_cost": 0,
+   "icon": "icons/item_dc_pyrebrand.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_radiance"
+     ],
+     "scroll_cost": 1000,
+     "build_cost": 5700
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_quickening_charm": {
+   "name_en": "Quickening Charm",
+   "name_es": "Amuleto Acelerador",
+   "cost": 2000,
+   "listed_cost": 2000,
+   "icon": "icons/item_dc_quickening_charm.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_pers"
+     ],
+     "scroll_cost": 600,
+     "build_cost": 2000
+    }
+   ],
+   "used_in": [
+    "item_dc_spell_prism"
+   ]
+  },
+  "item_dc_spell_prism": {
+   "name_en": "Spell Prism",
+   "name_es": "Prisma de Hechizo",
+   "cost": 5400,
+   "listed_cost": 5400,
+   "icon": "icons/item_dc_spell_prism.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_dc_quickening_charm",
+      "item_ultimate_orb"
+     ],
+     "scroll_cost": 600,
+     "build_cost": 5400
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_stygian_desolator": {
+   "name_en": "Stygian Desolator",
+   "name_es": "Desoladora Estigia",
+   "cost": 5700,
+   "listed_cost": 5700,
+   "icon": "icons/item_dc_stygian_desolator.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_desolator",
+      "item_demon_edge"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 5700
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_telescope": {
+   "name_en": "Telescope",
+   "name_es": "Telescopio",
+   "cost": 5415,
+   "listed_cost": 5675,
+   "icon": "icons/item_dc_telescope.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_dc_keen_optic",
+      "item_aether_lens",
+      "item_ultimate_orb"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 5415
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_tesla_coil": {
+   "name_en": "Stasis Trap",
+   "name_es": "Trampa Estática",
+   "cost": 3955,
+   "listed_cost": 0,
+   "icon": null,
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": true,
+   "recipes": [
+    {
+     "components": [
+      "item_rod_of_atos",
+      "item_null_talisman"
+     ],
+     "scroll_cost": 1200,
+     "build_cost": 3955
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_timeless_relic": {
+   "name_en": "Timeless Relic",
+   "name_es": "Reliquia Atemporal",
+   "cost": 4650,
+   "listed_cost": 4650,
+   "icon": "icons/item_dc_timeless_relic.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_dc_fairy_trinket",
+      "item_mystic_staff"
+     ],
+     "scroll_cost": 1000,
+     "build_cost": 4650
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_tomokan_ballista": {
+   "name_en": "Tomo'kan Ballista",
+   "name_es": "Balista de Tomo'kan",
+   "cost": 4875,
+   "listed_cost": 0,
+   "icon": "icons/item_dc_tomokan_ballista.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_specialists_array",
+      "item_falcon_blade"
+     ],
+     "scroll_cost": 1200,
+     "build_cost": 4875
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_tranquil_boots": {
+   "name_en": "Tranquil Boots",
+   "name_es": "Botas de Tranquilidad",
+   "cost": 900,
+   "listed_cost": 900,
+   "icon": "icons/item_dc_tranquil_boots.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_boots",
+      "item_wind_lace",
+      "item_ring_of_regen"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 900
+    }
+   ],
+   "used_in": [
+    "item_dc_boots_of_bearing"
+   ]
+  },
+  "item_dc_trickster_cloak": {
+   "name_en": "Trickster Cloak",
+   "name_es": "Capa del Embaucador",
+   "cost": 5925,
+   "listed_cost": 5925,
+   "icon": "icons/item_dc_trickster_cloak.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_solar_crest",
+      "item_glimmer_cape"
+     ],
+     "scroll_cost": 1200,
+     "build_cost": 5925
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_trident": {
+   "name_en": "Trident",
+   "name_es": "Tridente",
+   "cost": 7000,
+   "listed_cost": 7000,
+   "icon": "icons/item_dc_trident.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_kaya",
+      "item_sange",
+      "item_yasha"
+     ],
+     "scroll_cost": 1000,
+     "build_cost": 7000
+    },
+    {
+     "components": [
+      "item_kaya_and_sange",
+      "item_yasha"
+     ],
+     "scroll_cost": 1000,
+     "build_cost": 7000
+    },
+    {
+     "components": [
+      "item_sange_and_yasha",
+      "item_kaya"
+     ],
+     "scroll_cost": 1000,
+     "build_cost": 7000
+    },
+    {
+     "components": [
+      "item_yasha_and_kaya",
+      "item_sange"
+     ],
+     "scroll_cost": 1000,
+     "build_cost": 7000
+    }
+   ],
+   "used_in": []
+  },
+  "item_dc_vambrace": {
+   "name_en": "Vambrace",
+   "name_es": "Avambrazo",
+   "cost": 2000,
+   "listed_cost": 2000,
+   "icon": "icons/item_dc_vambrace.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_bracer",
+      "item_bracer"
+     ],
+     "scroll_cost": 990,
+     "build_cost": 2000
+    },
+    {
+     "components": [
+      "item_null_talisman",
+      "item_null_talisman"
+     ],
+     "scroll_cost": 990,
+     "build_cost": 2000
+    },
+    {
+     "components": [
+      "item_wraith_band",
+      "item_wraith_band"
+     ],
+     "scroll_cost": 990,
+     "build_cost": 2000
+    }
+   ],
+   "used_in": [
+    "item_treads_of_ermacor"
+   ]
+  },
+  "item_demon_edge": {
+   "name_en": "Demon Edge",
+   "name_es": "Filo Demoníaco",
+   "cost": 2200,
+   "listed_cost": 2200,
+   "icon": "icons/item_demon_edge.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_dc_stygian_desolator",
+    "item_greater_crit",
+    "item_monkey_king_bar",
+    "item_rapier",
+    "item_silver_edge"
+   ]
+  },
+  "item_desolator": {
+   "name_en": "Desolator",
+   "name_es": "Desoladora",
+   "cost": 3500,
+   "listed_cost": 3500,
+   "icon": "icons/item_desolator.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_mithril_hammer",
+      "item_mithril_hammer",
+      "item_blight_stone"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 3500
+    }
+   ],
+   "used_in": [
+    "item_dc_stygian_desolator",
+    "item_watchers_gaze"
+   ]
+  },
+  "item_devastator": {
+   "name_en": "Parasma",
+   "name_es": "Parasma",
+   "cost": 5975,
+   "listed_cost": 5975,
+   "icon": "icons/item_devastator.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_witch_blade",
+      "item_mystic_staff"
+     ],
+     "scroll_cost": 400,
+     "build_cost": 5975
+    }
+   ],
+   "used_in": []
+  },
+  "item_diadem": {
+   "name_en": "Diadem",
+   "name_es": "Diadema",
+   "cost": 1000,
+   "listed_cost": 1000,
+   "icon": "icons/item_diadem.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_dc_divine_regalia",
+    "item_manta",
+    "item_phylactery",
+    "item_spirit_vessel"
+   ]
+  },
+  "item_diffusal_blade": {
+   "name_en": "Diffusal Blade",
+   "name_es": "Hoja Difusora",
+   "cost": 2500,
+   "listed_cost": 2500,
+   "icon": "icons/item_diffusal_blade.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_blade_of_alacrity",
+      "item_robe"
+     ],
+     "scroll_cost": 1050,
+     "build_cost": 2500
+    }
+   ],
+   "used_in": [
+    "item_disperser"
+   ]
+  },
+  "item_disperser": {
+   "name_en": "Disperser",
+   "name_es": "Dispersora",
+   "cost": 6100,
+   "listed_cost": 6100,
+   "icon": "icons/item_disperser.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_diffusal_blade",
+      "item_eagle"
+     ],
+     "scroll_cost": 800,
+     "build_cost": 6100
+    }
+   ],
+   "used_in": []
+  },
+  "item_dragon_lance": {
+   "name_en": "Dragon Lance",
+   "name_es": "Lanza Dragón",
+   "cost": 2000,
+   "listed_cost": 2000,
+   "icon": "icons/item_dragon_lance.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_blade_of_alacrity",
+      "item_belt_of_strength"
+     ],
+     "scroll_cost": 550,
+     "build_cost": 2000
+    }
+   ],
+   "used_in": [
+    "item_abyssal_blade",
+    "item_dc_ballista",
+    "item_harpoon",
+    "item_hurricane_pike",
+    "item_hydras_breath"
+   ]
+  },
+  "item_eagle": {
+   "name_en": "Eaglesong",
+   "name_es": "Canto del Águila",
+   "cost": 2800,
+   "listed_cost": 2800,
+   "icon": "icons/item_eagle.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_butterfly",
+    "item_disperser",
+    "item_swift_blink"
+   ]
+  },
+  "item_echo_sabre": {
+   "name_en": "Echo Sabre",
+   "name_es": "Sable de Eco",
+   "cost": 2700,
+   "listed_cost": 2700,
+   "icon": "icons/item_echo_sabre.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_ogre_axe",
+      "item_broadsword",
+      "item_void_stone"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 2700
+    }
+   ],
+   "used_in": [
+    "item_harpoon"
+   ]
+  },
+  "item_energy_booster": {
+   "name_en": "Energy Booster",
+   "name_es": "Potenciador de Energía",
+   "cost": 800,
+   "listed_cost": 800,
+   "icon": "icons/item_energy_booster.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_aeon_disk",
+    "item_aether_lens",
+    "item_lotus_orb",
+    "item_soul_booster"
+   ]
+  },
+  "item_ethereal_blade": {
+   "name_en": "Ethereal Blade",
+   "name_es": "Hoja Etérea",
+   "cost": 5200,
+   "listed_cost": 5200,
+   "icon": "icons/item_ethereal_blade.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_ultimate_orb",
+      "item_ghost"
+     ],
+     "scroll_cost": 900,
+     "build_cost": 5200
+    }
+   ],
+   "used_in": []
+  },
+  "item_falcon_blade": {
+   "name_en": "Falcon Blade",
+   "name_es": "Hoja del Halcón",
+   "cost": 1125,
+   "listed_cost": 1125,
+   "icon": "icons/item_falcon_blade.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_blades_of_attack",
+      "item_fluffy_hat",
+      "item_sobi_mask"
+     ],
+     "scroll_cost": 250,
+     "build_cost": 1125
+    }
+   ],
+   "used_in": [
+    "item_dc_princes_knife",
+    "item_dc_tomokan_ballista"
+   ]
+  },
+  "item_fluffy_hat": {
+   "name_en": "Fluffy Hat",
+   "name_es": "Gorro Mullido",
+   "cost": 250,
+   "listed_cost": 250,
+   "icon": "icons/item_fluffy_hat.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_dc_fairy_trinket",
+    "item_falcon_blade",
+    "item_force_staff",
+    "item_pavise",
+    "item_veil_of_discord"
+   ]
+  },
+  "item_force_staff": {
+   "name_en": "Force Staff",
+   "name_es": "Bastón de la Fuerza",
+   "cost": 2200,
+   "listed_cost": 2200,
+   "icon": "icons/item_force_staff.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_staff_of_wizardry",
+      "item_fluffy_hat"
+     ],
+     "scroll_cost": 950,
+     "build_cost": 2200
+    }
+   ],
+   "used_in": [
+    "item_caduceus",
+    "item_dc_force_boots",
+    "item_hurricane_pike"
+   ]
+  },
+  "item_gauntlets": {
+   "name_en": "Gauntlets of Strength",
+   "name_es": "Guantes de Fuerza",
+   "cost": 140,
+   "listed_cost": 140,
+   "icon": "icons/item_gauntlets.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_bracer",
+    "item_soul_ring"
+   ]
+  },
+  "item_ghost": {
+   "name_en": "Ghost Scepter",
+   "name_es": "Cetro Fantasmal",
+   "cost": 1500,
+   "listed_cost": 1500,
+   "icon": "icons/item_ghost.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_crellas_crozier",
+    "item_ethereal_blade"
+   ]
+  },
+  "item_glimmer_cape": {
+   "name_en": "Glimmer Cape",
+   "name_es": "Capa Fulgurante",
+   "cost": 2150,
+   "listed_cost": 2150,
+   "icon": "icons/item_glimmer_cape.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_shadow_amulet",
+      "item_shawl"
+     ],
+     "scroll_cost": 800,
+     "build_cost": 2150
+    }
+   ],
+   "used_in": [
+    "item_dc_trickster_cloak"
+   ]
+  },
+  "item_gloves": {
+   "name_en": "Gloves of Haste",
+   "name_es": "Guantes de Rapidez",
+   "cost": 450,
+   "listed_cost": 450,
+   "icon": "icons/item_gloves.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_armlet",
+    "item_hand_of_midas",
+    "item_maelstrom",
+    "item_power_treads"
+   ]
+  },
+  "item_greater_crit": {
+   "name_en": "Daedalus",
+   "name_es": "Dédalo",
+   "cost": 5200,
+   "listed_cost": 5200,
+   "icon": "icons/item_greater_crit.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_lesser_crit",
+      "item_demon_edge"
+     ],
+     "scroll_cost": 1000,
+     "build_cost": 5200
+    }
+   ],
+   "used_in": []
+  },
+  "item_guardian_greaves": {
+   "name_en": "Guardian Greaves",
+   "name_es": "Grebas del Guardián",
+   "cost": 4350,
+   "listed_cost": 4350,
+   "icon": "icons/item_guardian_greaves.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_arcane_boots",
+      "item_mekansm"
+     ],
+     "scroll_cost": 1075,
+     "build_cost": 4350
+    }
+   ],
+   "used_in": []
+  },
+  "item_gungir": {
+   "name_en": "Gleipnir",
+   "name_es": "Gleipnir",
+   "cost": 4650,
+   "listed_cost": 4650,
+   "icon": "icons/item_gungir.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_rod_of_atos",
+      "item_point_booster",
+      "item_chasm_stone"
+     ],
+     "scroll_cost": 300,
+     "build_cost": 4650
+    }
+   ],
+   "used_in": []
+  },
+  "item_harpoon": {
+   "name_en": "Harpoon",
+   "name_es": "Arpón",
+   "cost": 4700,
+   "listed_cost": 4700,
+   "icon": "icons/item_harpoon.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_echo_sabre",
+      "item_dragon_lance"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 4700
+    }
+   ],
+   "used_in": []
+  },
+  "item_headdress": {
+   "name_en": "Headdress",
+   "name_es": "Tocado",
+   "cost": 425,
+   "listed_cost": 425,
+   "icon": "icons/item_headdress.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_ancient_janggo",
+    "item_mekansm"
+   ]
+  },
+  "item_heart": {
+   "name_en": "Heart of Tarrasque",
+   "name_es": "Corazón de Tarasca",
+   "cost": 5300,
+   "listed_cost": 5300,
+   "icon": "icons/item_heart.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_reaver",
+      "item_ring_of_tarrasque"
+     ],
+     "scroll_cost": 800,
+     "build_cost": 5300
+    }
+   ],
+   "used_in": []
+  },
+  "item_helm_of_iron_will": {
+   "name_en": "Helm of Iron Will",
+   "name_es": "Yelmo de la Voluntad Férrea",
+   "cost": 975,
+   "listed_cost": 975,
+   "icon": "icons/item_helm_of_iron_will.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_armlet",
+    "item_crimson_guard",
+    "item_heavens_halberd",
+    "item_helm_of_the_dominator",
+    "item_watchers_gaze"
+   ]
+  },
+  "item_hurricane_pike": {
+   "name_en": "Hurricane Pike",
+   "name_es": "Pica Huracán",
+   "cost": 4550,
+   "listed_cost": 4550,
+   "icon": "icons/item_hurricane_pike.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_force_staff",
+      "item_dragon_lance"
+     ],
+     "scroll_cost": 350,
+     "build_cost": 4550
+    }
+   ],
+   "used_in": []
+  },
+  "item_hydras_breath": {
+   "name_en": "Hydra's Breath",
+   "name_es": "Aliento de Hydra",
+   "cost": 5900,
+   "listed_cost": 5900,
+   "icon": "icons/item_hydras_breath.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_specialists_array",
+      "item_dragon_lance",
+      "item_orb_of_venom"
+     ],
+     "scroll_cost": 1000,
+     "build_cost": 5900
+    }
+   ],
+   "used_in": []
+  },
+  "item_hyperstone": {
+   "name_en": "Hyperstone",
+   "name_es": "Hiperpiedra",
+   "cost": 2000,
+   "listed_cost": 2000,
+   "icon": "icons/item_hyperstone.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_assault",
+    "item_dc_elven_tunic",
+    "item_mjollnir",
+    "item_moon_shard"
+   ]
+  },
+  "item_kaya": {
+   "name_en": "Kaya",
+   "name_es": "Kaya",
+   "cost": 2000,
+   "listed_cost": 2000,
+   "icon": "icons/item_kaya.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_staff_of_wizardry",
+      "item_robe"
+     ],
+     "scroll_cost": 550,
+     "build_cost": 2000
+    }
+   ],
+   "used_in": [
+    "item_dc_conjurers_catalyst",
+    "item_dc_explosive_spring",
+    "item_dc_ironwood_tree",
+    "item_dc_trident",
+    "item_kaya_and_sange",
+    "item_meteor_hammer",
+    "item_trident",
+    "item_wand_of_the_brine",
+    "item_yasha_and_kaya"
+   ]
+  },
+  "item_kaya_and_sange": {
+   "name_en": "Kaya and Sange",
+   "name_es": "Kaya y Sange",
+   "cost": 4000,
+   "listed_cost": 4000,
+   "icon": "icons/item_kaya_and_sange.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_kaya",
+      "item_sange"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 4000
+    }
+   ],
+   "used_in": [
+    "item_dc_trident",
+    "item_trident"
+   ]
+  },
+  "item_lesser_crit": {
+   "name_en": "Crystalys",
+   "name_es": "Crystalys",
+   "cost": 2000,
+   "listed_cost": 2000,
+   "icon": "icons/item_lesser_crit.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_claymore",
+      "item_blades_of_attack"
+     ],
+     "scroll_cost": 200,
+     "build_cost": 2000
+    }
+   ],
+   "used_in": [
+    "item_dc_khanda",
+    "item_greater_crit"
+   ]
+  },
+  "item_lifesteal": {
+   "name_en": "Morbid Mask",
+   "name_es": "Máscara Mórbida",
+   "cost": 900,
+   "listed_cost": 900,
+   "icon": "icons/item_lifesteal.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_mask_of_madness",
+    "item_satanic",
+    "item_vampire_fangs",
+    "item_vladmir"
+   ]
+  },
+  "item_maelstrom": {
+   "name_en": "Maelstrom",
+   "name_es": "Maelstrom",
+   "cost": 2950,
+   "listed_cost": 2950,
+   "icon": "icons/item_maelstrom.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_mithril_hammer",
+      "item_gloves"
+     ],
+     "scroll_cost": 900,
+     "build_cost": 2950
+    }
+   ],
+   "used_in": [
+    "item_dc_bandits_arbalest",
+    "item_mjollnir"
+   ]
+  },
+  "item_mage_slayer": {
+   "name_en": "Mage Slayer",
+   "name_es": "Cazador de Magos",
+   "cost": 3100,
+   "listed_cost": 3100,
+   "icon": "icons/item_mage_slayer.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_pers",
+      "item_cloak",
+      "item_blades_of_attack",
+      "item_orb_of_venom"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 3100
+    }
+   ],
+   "used_in": [
+    "item_dc_princes_knife"
+   ]
+  },
+  "item_manta": {
+   "name_en": "Manta Style",
+   "name_es": "Estilo Manta",
+   "cost": 4550,
+   "listed_cost": 4550,
+   "icon": "icons/item_manta.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_yasha",
+      "item_diadem"
+     ],
+     "scroll_cost": 1550,
+     "build_cost": 4550
+    }
+   ],
+   "used_in": []
+  },
+  "item_mantle": {
+   "name_en": "Mantle of Intelligence",
+   "name_es": "Manto de Inteligencia",
+   "cost": 140,
+   "listed_cost": 140,
+   "icon": "icons/item_mantle.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_bloodslinger",
+    "item_dc_fairy_trinket",
+    "item_dc_keen_optic",
+    "item_null_talisman"
+   ]
+  },
+  "item_mask_of_madness": {
+   "name_en": "Mask of Madness",
+   "name_es": "Máscara de la Locura",
+   "cost": 1800,
+   "listed_cost": 1800,
+   "icon": "icons/item_mask_of_madness.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_lifesteal",
+      "item_quarterstaff"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 1800
+    }
+   ],
+   "used_in": [
+    "item_slippers_of_the_abyss"
+   ]
+  },
+  "item_mekansm": {
+   "name_en": "Mekansm",
+   "name_es": "Mekansm",
+   "cost": 1775,
+   "listed_cost": 1775,
+   "icon": "icons/item_mekansm.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_headdress",
+      "item_chainmail"
+     ],
+     "scroll_cost": 850,
+     "build_cost": 1775
+    }
+   ],
+   "used_in": [
+    "item_guardian_greaves"
+   ]
+  },
+  "item_mithril_hammer": {
+   "name_en": "Mithril Hammer",
+   "name_es": "Martillo de Mithril",
+   "cost": 1600,
+   "listed_cost": 1600,
+   "icon": "icons/item_mithril_hammer.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_basher",
+    "item_black_king_bar",
+    "item_dc_havoc_hammer",
+    "item_desolator",
+    "item_maelstrom"
+   ]
+  },
+  "item_mjollnir": {
+   "name_en": "Mjollnir",
+   "name_es": "Mjollnir",
+   "cost": 5500,
+   "listed_cost": 5500,
+   "icon": "icons/item_mjollnir.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_maelstrom",
+      "item_hyperstone"
+     ],
+     "scroll_cost": 550,
+     "build_cost": 5500
+    }
+   ],
+   "used_in": []
+  },
+  "item_monkey_king_bar": {
+   "name_en": "Monkey King Bar",
+   "name_es": "Vara del Rey Mono",
+   "cost": 5000,
+   "listed_cost": 5000,
+   "icon": "icons/item_monkey_king_bar.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_demon_edge",
+      "item_blitz_knuckles",
+      "item_quarterstaff"
+     ],
+     "scroll_cost": 900,
+     "build_cost": 5000
+    }
+   ],
+   "used_in": []
+  },
+  "item_moon_shard": {
+   "name_en": "Moon Shard",
+   "name_es": "Esquirla Lunar",
+   "cost": 4000,
+   "listed_cost": 4000,
+   "icon": "icons/item_moon_shard.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_hyperstone",
+      "item_hyperstone"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 4000
+    }
+   ],
+   "used_in": []
+  },
+  "item_mystic_staff": {
+   "name_en": "Mystic Staff",
+   "name_es": "Bastón Místico",
+   "cost": 2800,
+   "listed_cost": 2800,
+   "icon": "icons/item_mystic_staff.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_arcane_blink",
+    "item_dc_timeless_relic",
+    "item_devastator",
+    "item_sheepstick",
+    "item_wand_of_the_brine",
+    "item_wind_waker"
+   ]
+  },
+  "item_necronomicon_3": {
+   "name_en": "Necronomicon (level 3)",
+   "name_es": "Necronomicón (nivel 3)",
+   "cost": 5200,
+   "listed_cost": 5200,
+   "icon": "icons/item_necronomicon_3.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_necronomicon_4"
+   ]
+  },
+  "item_necronomicon_4": {
+   "name_en": "Book of the Dead",
+   "name_es": "Libro de los Muertos",
+   "cost": 6450,
+   "listed_cost": 6450,
+   "icon": "icons/item_necronomicon_4.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_necronomicon_3"
+     ],
+     "scroll_cost": 1250,
+     "build_cost": 6450
+    }
+   ],
+   "used_in": []
+  },
+  "item_null_talisman": {
+   "name_en": "Null Talisman",
+   "name_es": "Talismán Anulador",
+   "cost": 505,
+   "listed_cost": 505,
+   "icon": "icons/item_null_talisman.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_circlet",
+      "item_mantle"
+     ],
+     "scroll_cost": 210,
+     "build_cost": 505
+    }
+   ],
+   "used_in": [
+    "item_dc_tesla_coil",
+    "item_dc_vambrace"
+   ]
+  },
+  "item_oblivion_staff": {
+   "name_en": "Oblivion Staff",
+   "name_es": "Bastón del Olvido",
+   "cost": 1625,
+   "listed_cost": 1625,
+   "icon": "icons/item_oblivion_staff.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_blitz_knuckles",
+      "item_robe",
+      "item_sobi_mask"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 1625
+    }
+   ],
+   "used_in": [
+    "item_bloodthorn",
+    "item_orchid",
+    "item_witch_blade"
+   ]
+  },
+  "item_octarine_core": {
+   "name_en": "Octarine Core",
+   "name_es": "Núcleo Octarino",
+   "cost": 5100,
+   "listed_cost": 5100,
+   "icon": "icons/item_octarine_core.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_soul_booster",
+      "item_tiara_of_selemene"
+     ],
+     "scroll_cost": 400,
+     "build_cost": 5100
+    }
+   ],
+   "used_in": [
+    "item_dc_demolitionists_boots"
+   ]
+  },
+  "item_ogre_axe": {
+   "name_en": "Ogre Axe",
+   "name_es": "Hacha de Ogro",
+   "cost": 1000,
+   "listed_cost": 1000,
+   "icon": "icons/item_ogre_axe.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_black_king_bar",
+    "item_dc_giants_ring",
+    "item_echo_sabre",
+    "item_heavens_halberd",
+    "item_sange",
+    "item_ultimate_scepter"
+   ]
+  },
+  "item_orb_of_frost": {
+   "name_en": "Orb of Frost",
+   "name_es": "Orbe de Escarcha",
+   "cost": 300,
+   "listed_cost": 300,
+   "icon": "icons/item_orb_of_frost.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_orb_of_corrosion",
+    "item_skadi"
+   ]
+  },
+  "item_orb_of_venom": {
+   "name_en": "Orb of Venom",
+   "name_es": "Orbe Venenoso",
+   "cost": 350,
+   "listed_cost": 350,
+   "icon": "icons/item_orb_of_venom.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_hydras_breath",
+    "item_mage_slayer"
+   ]
+  },
+  "item_orchid": {
+   "name_en": "Orchid Malevolence",
+   "name_es": "Orquídea Malevolente",
+   "cost": 3275,
+   "listed_cost": 3275,
+   "icon": "icons/item_orchid.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_oblivion_staff",
+      "item_claymore"
+     ],
+     "scroll_cost": 300,
+     "build_cost": 3275
+    }
+   ],
+   "used_in": [
+    "item_bloodthorn"
+   ]
+  },
+  "item_overwhelming_blink": {
+   "name_en": "Overwhelming Blink",
+   "name_es": "Traslación Abrumadora",
+   "cost": 6800,
+   "listed_cost": 6800,
+   "icon": "icons/item_overwhelming_blink.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_blink",
+      "item_reaver"
+     ],
+     "scroll_cost": 1750,
+     "build_cost": 6800
+    }
+   ],
+   "used_in": []
+  },
+  "item_pavise": {
+   "name_en": "Pavise",
+   "name_es": "Pavés",
+   "cost": 1250,
+   "listed_cost": 1250,
+   "icon": "icons/item_pavise.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_wizard_hat",
+      "item_fluffy_hat",
+      "item_ring_of_protection"
+     ],
+     "scroll_cost": 575,
+     "build_cost": 1250
+    }
+   ],
+   "used_in": [
+    "item_solar_crest"
+   ]
+  },
+  "item_pelt_of_the_old_wolf": {
+   "name_en": "Pelt of the Old Wolf",
+   "name_es": "Piel del Viejo Lobo",
+   "cost": 1700,
+   "listed_cost": 1700,
+   "icon": "icons/item_pelt_of_the_old_wolf.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_wind_lace",
+      "item_ring_of_protection",
+      "item_talisman_of_evasion"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 1700
+    }
+   ],
+   "used_in": [
+    "item_dc_elven_tunic"
+   ]
+  },
+  "item_pers": {
+   "name_en": "Perseverance",
+   "name_es": "Perseverancia",
+   "cost": 1400,
+   "listed_cost": 1400,
+   "icon": "icons/item_pers.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_ring_of_health",
+      "item_void_stone"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 1400
+    }
+   ],
+   "used_in": [
+    "item_bfury",
+    "item_dc_quickening_charm",
+    "item_lotus_orb",
+    "item_mage_slayer",
+    "item_phylactery",
+    "item_sphere"
+   ]
+  },
+  "item_phase_boots": {
+   "name_en": "Phase Boots",
+   "name_es": "Botas de Fase",
+   "cost": 1450,
+   "listed_cost": 1450,
+   "icon": "icons/item_phase_boots.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_boots",
+      "item_chainmail",
+      "item_blades_of_attack"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 1450
+    }
+   ],
+   "used_in": [
+    "item_berserkers_sabatons",
+    "item_dc_crusaders_sabatons",
+    "item_slippers_of_the_abyss"
+   ]
+  },
+  "item_phylactery": {
+   "name_en": "Phylactery",
+   "name_es": "Filacteria",
+   "cost": 2600,
+   "listed_cost": 2600,
+   "icon": "icons/item_phylactery.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_pers",
+      "item_diadem"
+     ],
+     "scroll_cost": 200,
+     "build_cost": 2600
+    }
+   ],
+   "used_in": [
+    "item_caduceus",
+    "item_dc_khanda"
+   ]
+  },
+  "item_pipe": {
+   "name_en": "Pipe of Insight",
+   "name_es": "Pipa de la Perspicacia",
+   "cost": 3725,
+   "listed_cost": 3725,
+   "icon": "icons/item_pipe.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_ring_of_tarrasque",
+      "item_cloak",
+      "item_shawl"
+     ],
+     "scroll_cost": 675,
+     "build_cost": 3725
+    }
+   ],
+   "used_in": []
+  },
+  "item_platemail": {
+   "name_en": "Platemail",
+   "name_es": "Malla de Placas",
+   "cost": 1400,
+   "listed_cost": 1400,
+   "icon": "icons/item_platemail.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_assault",
+    "item_lotus_orb",
+    "item_shivas_guard"
+   ]
+  },
+  "item_point_booster": {
+   "name_en": "Point Booster",
+   "name_es": "Potenciador de Puntos",
+   "cost": 1200,
+   "listed_cost": 1200,
+   "icon": "icons/item_point_booster.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_dagon",
+    "item_gungir",
+    "item_soul_booster",
+    "item_ultimate_scepter"
+   ]
+  },
+  "item_power_treads": {
+   "name_en": "Power Treads",
+   "name_es": "Botas de Poder",
+   "cost": 1400,
+   "listed_cost": 1400,
+   "icon": "icons/item_power_treads.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_boots",
+      "item_gloves",
+      "item_belt_of_strength"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 1400
+    },
+    {
+     "components": [
+      "item_boots",
+      "item_gloves",
+      "item_robe"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 1400
+    },
+    {
+     "components": [
+      "item_boots",
+      "item_gloves",
+      "item_boots_of_elves"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 1400
+    }
+   ],
+   "used_in": [
+    "item_treads_of_ermacor"
+   ]
+  },
+  "item_quarterstaff": {
+   "name_en": "Quarterstaff",
+   "name_es": "Bastón",
+   "cost": 900,
+   "listed_cost": 900,
+   "icon": "icons/item_quarterstaff.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_butterfly",
+    "item_mask_of_madness",
+    "item_monkey_king_bar"
+   ]
+  },
+  "item_quelling_blade": {
+   "name_en": "Quelling Blade",
+   "name_es": "Hoja Mitigante",
+   "cost": 100,
+   "listed_cost": 100,
+   "icon": "icons/item_quelling_blade.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_bfury",
+    "item_broom_handle"
+   ]
+  },
+  "item_radiance": {
+   "name_en": "Radiance",
+   "name_es": "Resplandor",
+   "cost": 4700,
+   "listed_cost": 4700,
+   "icon": "icons/item_radiance.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_relic",
+      "item_talisman_of_evasion"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 4700
+    }
+   ],
+   "used_in": [
+    "item_dc_pyrebrand"
+   ]
+  },
+  "item_reaver": {
+   "name_en": "Reaver",
+   "name_es": "Saqueador",
+   "cost": 2800,
+   "listed_cost": 2800,
+   "icon": "icons/item_reaver.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_dc_giants_ring",
+    "item_dc_havoc_hammer",
+    "item_heart",
+    "item_overwhelming_blink",
+    "item_satanic"
+   ]
+  },
+  "item_refresher": {
+   "name_en": "Refresher Orb",
+   "name_es": "Orbe Revigorizante",
+   "cost": 5000,
+   "listed_cost": 5000,
+   "icon": "icons/item_refresher.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_ring_of_tarrasque",
+      "item_tiara_of_selemene"
+     ],
+     "scroll_cost": 1600,
+     "build_cost": 5000
+    }
+   ],
+   "used_in": []
+  },
+  "item_relic": {
+   "name_en": "Sacred Relic",
+   "name_es": "Reliquia Sagrada",
+   "cost": 3400,
+   "listed_cost": 3400,
+   "icon": "icons/item_relic.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_dc_divine_regalia",
+    "item_dc_penta_edged_sword",
+    "item_nullifier",
+    "item_radiance",
+    "item_rapier"
+   ]
+  },
+  "item_ring_of_basilius": {
+   "name_en": "Ring of Basilius",
+   "name_es": "Anillo de Basilius",
+   "cost": 425,
+   "listed_cost": 425,
+   "icon": "icons/item_ring_of_basilius.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_arcane_boots",
+    "item_vladmir"
+   ]
+  },
+  "item_ring_of_health": {
+   "name_en": "Ring of Health",
+   "name_es": "Anillo de Salud",
+   "cost": 700,
+   "listed_cost": 700,
+   "icon": "icons/item_ring_of_health.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_dc_giants_ring",
+    "item_pers",
+    "item_vanguard"
+   ]
+  },
+  "item_ring_of_protection": {
+   "name_en": "Ring of Protection",
+   "name_es": "Anillo de Protección",
+   "cost": 175,
+   "listed_cost": 175,
+   "icon": "icons/item_ring_of_protection.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_broom_handle",
+    "item_pavise",
+    "item_pelt_of_the_old_wolf",
+    "item_soul_ring",
+    "item_urn_of_shadows"
+   ]
+  },
+  "item_ring_of_regen": {
+   "name_en": "Ring of Regen",
+   "name_es": "Anillo de Regeneración",
+   "cost": 175,
+   "listed_cost": 175,
+   "icon": "icons/item_ring_of_regen.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_dc_tranquil_boots",
+    "item_tranquil_boots"
+   ]
+  },
+  "item_ring_of_tarrasque": {
+   "name_en": "Ring of Tarrasque",
+   "name_es": "Anillo de Tarasca",
+   "cost": 1700,
+   "listed_cost": 1700,
+   "icon": "icons/item_ring_of_tarrasque.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_boots_of_bearing",
+    "item_dc_boots_of_bearing",
+    "item_heart",
+    "item_pipe",
+    "item_refresher"
+   ]
+  },
+  "item_ristuls_devotion": {
+   "name_en": "Ristul's Devotion",
+   "name_es": "Devoción de Ristul",
+   "cost": 3800,
+   "listed_cost": 3800,
+   "icon": "icons/item_ristuls_devotion.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_vladmir",
+      "item_splintmail",
+      "item_voodoo_mask"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 3800
+    }
+   ],
+   "used_in": []
+  },
+  "item_robe": {
+   "name_en": "Robe of the Magi",
+   "name_es": "Toga de los Magos",
+   "cost": 450,
+   "listed_cost": 450,
+   "icon": "icons/item_robe.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_diffusal_blade",
+    "item_kaya",
+    "item_oblivion_staff",
+    "item_power_treads",
+    "item_veil_of_discord"
+   ]
+  },
+  "item_rod_of_atos": {
+   "name_en": "Rod of Atos",
+   "name_es": "Vara de Atos",
+   "cost": 2250,
+   "listed_cost": 2250,
+   "icon": "icons/item_rod_of_atos.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_staff_of_wizardry",
+      "item_vitality_booster"
+     ],
+     "scroll_cost": 250,
+     "build_cost": 2250
+    }
+   ],
+   "used_in": [
+    "item_dc_tesla_coil",
+    "item_gungir"
+   ]
+  },
+  "item_sange": {
+   "name_en": "Sange",
+   "name_es": "Sange",
+   "cost": 2000,
+   "listed_cost": 2000,
+   "icon": "icons/item_sange.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_ogre_axe",
+      "item_belt_of_strength"
+     ],
+     "scroll_cost": 550,
+     "build_cost": 2000
+    }
+   ],
+   "used_in": [
+    "item_dc_minotaur_horn",
+    "item_dc_paladin_sword",
+    "item_dc_trident",
+    "item_kaya_and_sange",
+    "item_sange_and_yasha",
+    "item_skypiercer",
+    "item_trident"
+   ]
+  },
+  "item_sange_and_yasha": {
+   "name_en": "Sange and Yasha",
+   "name_es": "Sange y Yasha",
+   "cost": 4000,
+   "listed_cost": 4000,
+   "icon": "icons/item_sange_and_yasha.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_sange",
+      "item_yasha"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 4000
+    }
+   ],
+   "used_in": [
+    "item_dc_trident",
+    "item_trident"
+   ]
+  },
+  "item_satanic": {
+   "name_en": "Satanic",
+   "name_es": "Satánico",
+   "cost": 5050,
+   "listed_cost": 5050,
+   "icon": "icons/item_satanic.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_reaver",
+      "item_claymore",
+      "item_lifesteal"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 5050
+    }
+   ],
+   "used_in": []
+  },
+  "item_shadow_amulet": {
+   "name_en": "Shadow Amulet",
+   "name_es": "Amuleto de Sombra",
+   "cost": 900,
+   "listed_cost": 900,
+   "icon": "icons/item_shadow_amulet.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_glimmer_cape",
+    "item_invis_sword"
+   ]
+  },
+  "item_shawl": {
+   "name_en": "Shawl",
+   "name_es": "Chal",
+   "cost": 450,
+   "listed_cost": 450,
+   "icon": "icons/item_shawl.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_consecrated_wraps",
+    "item_glimmer_cape",
+    "item_pipe"
+   ]
+  },
+  "item_shivas_guard": {
+   "name_en": "Shiva's Guard",
+   "name_es": "Protección de Shiva",
+   "cost": 4500,
+   "listed_cost": 4500,
+   "icon": "icons/item_shivas_guard.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_platemail",
+      "item_splintmail",
+      "item_chasm_stone"
+     ],
+     "scroll_cost": 1250,
+     "build_cost": 4500
+    }
+   ],
+   "used_in": []
+  },
+  "item_skadi": {
+   "name_en": "Eye of Skadi",
+   "name_es": "Ojo de Skadi",
+   "cost": 5900,
+   "listed_cost": 5900,
+   "icon": "icons/item_skadi.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_ultimate_orb",
+      "item_ultimate_orb",
+      "item_orb_of_frost"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 5900
+    }
+   ],
+   "used_in": []
+  },
+  "item_slippers": {
+   "name_en": "Slippers of Agility",
+   "name_es": "Zapatillas de Agilidad",
+   "cost": 140,
+   "listed_cost": 140,
+   "icon": "icons/item_slippers.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_orb_of_corrosion",
+    "item_wraith_band"
+   ]
+  },
+  "item_slippers_of_the_abyss": {
+   "name_en": "Slippers of the Abyss",
+   "name_es": "Babuchas del Abismo",
+   "cost": 5700,
+   "listed_cost": 5800,
+   "icon": "icons/item_slippers_of_the_abyss.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_phase_boots",
+      "item_mask_of_madness",
+      "item_talisman_of_evasion"
+     ],
+     "scroll_cost": 1150,
+     "build_cost": 5700
+    }
+   ],
+   "used_in": []
+  },
+  "item_sobi_mask": {
+   "name_en": "Sage's Mask",
+   "name_es": "Máscara del Sabio",
+   "cost": 175,
+   "listed_cost": 175,
+   "icon": "icons/item_sobi_mask.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_bloodslinger",
+    "item_dc_grove_bow",
+    "item_dc_keen_optic",
+    "item_falcon_blade",
+    "item_oblivion_staff",
+    "item_urn_of_shadows"
+   ]
+  },
+  "item_solar_crest": {
+   "name_en": "Solar Crest",
+   "name_es": "Blasón Solar",
+   "cost": 2575,
+   "listed_cost": 2575,
+   "icon": "icons/item_solar_crest.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_pavise",
+      "item_chainmail",
+      "item_wind_lace"
+     ],
+     "scroll_cost": 600,
+     "build_cost": 2575
+    }
+   ],
+   "used_in": [
+    "item_dc_trickster_cloak"
+   ]
+  },
+  "item_soul_booster": {
+   "name_en": "Soul Booster",
+   "name_es": "Potenciador del Alma",
+   "cost": 3000,
+   "listed_cost": 3000,
+   "icon": "icons/item_soul_booster.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_point_booster",
+      "item_vitality_booster",
+      "item_energy_booster"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 3000
+    }
+   ],
+   "used_in": [
+    "item_bloodstone",
+    "item_crellas_crozier",
+    "item_octarine_core"
+   ]
+  },
+  "item_soul_ring": {
+   "name_en": "Soul Ring",
+   "name_es": "Anillo Espiritual",
+   "cost": 805,
+   "listed_cost": 805,
+   "icon": "icons/item_soul_ring.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_ring_of_protection",
+      "item_gauntlets",
+      "item_gauntlets"
+     ],
+     "scroll_cost": 350,
+     "build_cost": 805
+    }
+   ],
+   "used_in": []
+  },
+  "item_specialists_array": {
+   "name_en": "Specialist's Array",
+   "name_es": "Equipo del Especialista",
+   "cost": 2550,
+   "listed_cost": 2550,
+   "icon": "icons/item_specialists_array.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_blade_of_alacrity",
+      "item_broadsword"
+     ],
+     "scroll_cost": 550,
+     "build_cost": 2550
+    }
+   ],
+   "used_in": [
+    "item_dc_tomokan_ballista",
+    "item_hydras_breath"
+   ]
+  },
+  "item_splintmail": {
+   "name_en": "Splintmail",
+   "name_es": "Cota de Tablillas",
+   "cost": 950,
+   "listed_cost": 950,
+   "icon": "icons/item_splintmail.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_blade_mail",
+    "item_nullifier",
+    "item_ristuls_devotion",
+    "item_shivas_guard"
+   ]
+  },
+  "item_staff_of_wizardry": {
+   "name_en": "Staff of Wizardry",
+   "name_es": "Bastón de Brujería",
+   "cost": 1000,
+   "listed_cost": 1000,
+   "icon": "icons/item_staff_of_wizardry.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_cyclone",
+    "item_dc_enchanted_quiver",
+    "item_force_staff",
+    "item_kaya",
+    "item_rod_of_atos",
+    "item_ultimate_scepter"
+   ]
+  },
+  "item_swift_blink": {
+   "name_en": "Swift Blink",
+   "name_es": "Traslación Veloz",
+   "cost": 6800,
+   "listed_cost": 6800,
+   "icon": "icons/item_swift_blink.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_blink",
+      "item_eagle"
+     ],
+     "scroll_cost": 1750,
+     "build_cost": 6800
+    }
+   ],
+   "used_in": []
+  },
+  "item_talisman_of_evasion": {
+   "name_en": "Talisman of Evasion",
+   "name_es": "Talismán de Evasión",
+   "cost": 1300,
+   "listed_cost": 1300,
+   "icon": "icons/item_talisman_of_evasion.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_butterfly",
+    "item_dc_elven_tunic",
+    "item_pelt_of_the_old_wolf",
+    "item_radiance",
+    "item_skypiercer",
+    "item_slippers_of_the_abyss"
+   ]
+  },
+  "item_tiara_of_selemene": {
+   "name_en": "Tiara of Selemene",
+   "name_es": "Tiara de Selemene",
+   "cost": 1700,
+   "listed_cost": 1700,
+   "icon": "icons/item_tiara_of_selemene.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_octarine_core",
+    "item_refresher",
+    "item_sheepstick"
+   ]
+  },
+  "item_tranquil_boots": {
+   "name_en": "Tranquil Boots",
+   "name_es": "Botas de Tranquilidad",
+   "cost": 900,
+   "listed_cost": 900,
+   "icon": "icons/item_tranquil_boots.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_boots",
+      "item_wind_lace",
+      "item_ring_of_regen"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 900
+    }
+   ],
+   "used_in": [
+    "item_boots_of_bearing"
+   ]
+  },
+  "item_treads_of_ermacor": {
+   "name_en": "Treads of Ermacor",
+   "name_es": "Botas de Ermacor",
+   "cost": 5400,
+   "listed_cost": 5400,
+   "icon": "icons/item_treads_of_ermacor.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_power_treads",
+      "item_dc_vambrace"
+     ],
+     "scroll_cost": 2000,
+     "build_cost": 5400
+    }
+   ],
+   "used_in": []
+  },
+  "item_ultimate_orb": {
+   "name_en": "Ultimate Orb",
+   "name_es": "Orbe Definitivo",
+   "cost": 2800,
+   "listed_cost": 2800,
+   "icon": "icons/item_ultimate_orb.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_dc_spell_prism",
+    "item_dc_telescope",
+    "item_ethereal_blade",
+    "item_skadi",
+    "item_sphere",
+    "item_starforge"
+   ]
+  },
+  "item_ultimate_scepter": {
+   "name_en": "Aghanim's Scepter",
+   "name_es": "Cetro de Aghanim",
+   "cost": 4200,
+   "listed_cost": 4200,
+   "icon": "icons/item_ultimate_scepter.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_point_booster",
+      "item_staff_of_wizardry",
+      "item_ogre_axe",
+      "item_blade_of_alacrity"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 4200
+    }
+   ],
+   "used_in": [
+    "item_ultimate_scepter_2"
+   ]
+  },
+  "item_vampire_fangs": {
+   "name_en": "Vampire Fangs",
+   "name_es": "Colmillos de Vampiro",
+   "cost": 1850,
+   "listed_cost": 0,
+   "icon": "icons/item_vampire_fangs.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_lifesteal",
+      "item_voodoo_mask"
+     ],
+     "scroll_cost": 300,
+     "build_cost": 1850
+    }
+   ],
+   "used_in": [
+    "item_dc_paladin_sword"
+   ]
+  },
+  "item_vanguard": {
+   "name_en": "Vanguard",
+   "name_es": "Vanguardia",
+   "cost": 1700,
+   "listed_cost": 1700,
+   "icon": "icons/item_vanguard.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_vitality_booster",
+      "item_ring_of_health"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 1700
+    }
+   ],
+   "used_in": [
+    "item_crimson_guard",
+    "item_dc_crusaders_sabatons",
+    "item_dc_minotaur_horn"
+   ]
+  },
+  "item_veil_of_discord": {
+   "name_en": "Veil of Discord",
+   "name_es": "Velo de la Discordia",
+   "cost": 1700,
+   "listed_cost": 1700,
+   "icon": "icons/item_veil_of_discord.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_voodoo_mask",
+      "item_robe",
+      "item_fluffy_hat"
+     ],
+     "scroll_cost": 350,
+     "build_cost": 1700
+    }
+   ],
+   "used_in": [
+    "item_bloodstone"
+   ]
+  },
+  "item_vitality_booster": {
+   "name_en": "Vitality Booster",
+   "name_es": "Potenciador de Vitalidad",
+   "cost": 1000,
+   "listed_cost": 1000,
+   "icon": "icons/item_vitality_booster.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_aeon_disk",
+    "item_consecrated_wraps",
+    "item_rod_of_atos",
+    "item_soul_booster",
+    "item_vanguard"
+   ]
+  },
+  "item_vladmir": {
+   "name_en": "Vladmir's Offering",
+   "name_es": "Ofrenda de Vladmir",
+   "cost": 2200,
+   "listed_cost": 2200,
+   "icon": "icons/item_vladmir.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_buckler",
+      "item_ring_of_basilius",
+      "item_lifesteal",
+      "item_blades_of_attack"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 2200
+    }
+   ],
+   "used_in": [
+    "item_ristuls_devotion"
+   ]
+  },
+  "item_void_stone": {
+   "name_en": "Void Stone",
+   "name_es": "Piedra del Vacío",
+   "cost": 700,
+   "listed_cost": 700,
+   "icon": "icons/item_void_stone.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_aether_lens",
+    "item_cyclone",
+    "item_echo_sabre",
+    "item_pers"
+   ]
+  },
+  "item_voodoo_mask": {
+   "name_en": "Voodoo Mask",
+   "name_es": "Máscara Vudú",
+   "cost": 650,
+   "listed_cost": 650,
+   "icon": "icons/item_voodoo_mask.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_dc_explosive_spring",
+    "item_ristuls_devotion",
+    "item_vampire_fangs",
+    "item_veil_of_discord"
+   ]
+  },
+  "item_wand_of_the_brine": {
+   "name_en": "Wand of the Brine",
+   "name_es": "Vara del Piélago",
+   "cost": 5400,
+   "listed_cost": 5500,
+   "icon": "icons/item_wand_of_the_brine.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_mystic_staff",
+      "item_kaya"
+     ],
+     "scroll_cost": 600,
+     "build_cost": 5400
+    }
+   ],
+   "used_in": []
+  },
+  "item_watchers_gaze": {
+   "name_en": "Watcher's Gaze",
+   "name_es": "Mirada del Vigilante",
+   "cost": 5975,
+   "listed_cost": 5975,
+   "icon": "icons/item_watchers_gaze.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": true,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_desolator",
+      "item_helm_of_iron_will"
+     ],
+     "scroll_cost": 1500,
+     "build_cost": 5975
+    }
+   ],
+   "used_in": []
+  },
+  "item_wind_lace": {
+   "name_en": "Wind Lace",
+   "name_es": "Lazo de Viento",
+   "cost": 225,
+   "listed_cost": 225,
+   "icon": "icons/item_wind_lace.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_ancient_janggo",
+    "item_cyclone",
+    "item_dc_minotaur_horn",
+    "item_dc_tranquil_boots",
+    "item_pelt_of_the_old_wolf",
+    "item_solar_crest",
+    "item_tranquil_boots"
+   ]
+  },
+  "item_wind_waker": {
+   "name_en": "Wind Waker",
+   "name_es": "Despiertavientos",
+   "cost": 6800,
+   "listed_cost": 6800,
+   "icon": "icons/item_wind_waker.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_cyclone",
+      "item_mystic_staff"
+     ],
+     "scroll_cost": 1400,
+     "build_cost": 6800
+    }
+   ],
+   "used_in": []
+  },
+  "item_witch_blade": {
+   "name_en": "Witch Blade",
+   "name_es": "Hoja de Bruja",
+   "cost": 2775,
+   "listed_cost": 2775,
+   "icon": "icons/item_witch_blade.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_oblivion_staff",
+      "item_chainmail"
+     ],
+     "scroll_cost": 650,
+     "build_cost": 2775
+    }
+   ],
+   "used_in": [
+    "item_devastator"
+   ]
+  },
+  "item_wizard_hat": {
+   "name_en": "Wizard Hat",
+   "name_es": "Sombrero de Mago",
+   "cost": 250,
+   "listed_cost": 250,
+   "icon": "icons/item_wizard_hat.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [],
+   "used_in": [
+    "item_arcane_boots",
+    "item_dagon",
+    "item_essence_distiller",
+    "item_pavise"
+   ]
+  },
+  "item_wraith_band": {
+   "name_en": "Wraith Band",
+   "name_es": "Antifaz Espectral",
+   "cost": 505,
+   "listed_cost": 505,
+   "icon": "icons/item_wraith_band.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_circlet",
+      "item_slippers"
+     ],
+     "scroll_cost": 210,
+     "build_cost": 505
+    }
+   ],
+   "used_in": [
+    "item_dc_vambrace"
+   ]
+  },
+  "item_yasha": {
+   "name_en": "Yasha",
+   "name_es": "Yasha",
+   "cost": 2000,
+   "listed_cost": 2000,
+   "icon": "icons/item_yasha.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_blade_of_alacrity",
+      "item_boots_of_elves"
+     ],
+     "scroll_cost": 550,
+     "build_cost": 2000
+    }
+   ],
+   "used_in": [
+    "item_dc_trident",
+    "item_manta",
+    "item_sange_and_yasha",
+    "item_trident",
+    "item_yasha_and_kaya"
+   ]
+  },
+  "item_yasha_and_kaya": {
+   "name_en": "Yasha and Kaya",
+   "name_es": "Yasha y Kaya",
+   "cost": 4000,
+   "listed_cost": 4000,
+   "icon": "icons/item_yasha_and_kaya.png",
+   "antique": false,
+   "antique_flag": false,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_yasha",
+      "item_kaya"
+     ],
+     "scroll_cost": 0,
+     "build_cost": 4000
+    }
+   ],
+   "used_in": [
+    "item_dc_trident",
+    "item_trident"
+   ]
+  }
+ }
+}

@@ -1,0 +1,1136 @@
+//! The shop window, drawn like Dota's in-game shop: the search box, the tabs, the item
+//! icons by category and the recipe tree of the selected item. Beside it, a panel in the
+//! style of Dota's item tooltip unfolds the whole recipe, down to the basic items; like
+//! Dota's guide panel, a « button opens and closes it.
+
+use std::collections::{HashMap, HashSet};
+
+use eframe::egui::{
+    self, Align2, Color32, CornerRadius, FontId, Frame, Id, Painter, PointerButton, Pos2, Rect, Response,
+    RichText, Sense, Stroke, StrokeKind, TextureHandle, UiBuilder, Vec2, ViewportCommand,
+    text::{LayoutJob, TextFormat},
+};
+
+use crate::{
+    data::{Category, Db, ICONS, Item, Tab, Text},
+    settings::{Lang, Layout, Settings, Side},
+    style::{self, bold, regular, semibold, spaced},
+};
+
+/// Default widths of the shop and of the recipe panel beside it.
+pub const SHOP_WIDTH: f32 = 440.0;
+pub const RECIPE_WIDTH: f32 = 340.0;
+
+/// Dota's item icons are 88 by 64.
+const ICON_RATIO: f32 = 64.0 / 88.0;
+const UV: Rect = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
+/// Rows of the unfolded recipe in the recipe panel.
+const ROW_H: f32 = 32.0;
+const ROW_ICON: Vec2 = Vec2::new(40.0, 29.0);
+const INDENT: f32 = 24.0;
+/// Recipes never nest deeper than this; it only guards against a cycle in the data.
+const MAX_DEPTH: usize = 8;
+const SEARCH_ID: &str = "search";
+
+enum Action {
+    Select(String),
+    Back,
+    Option(usize),
+    Tab(String),
+    Lang(Lang),
+    Side(Side),
+    Layout(Layout),
+    ToggleRecipe,
+    ShowUnreleased(bool),
+}
+
+pub struct ShopApp {
+    db: Db,
+    icons: HashMap<&'static str, TextureHandle>,
+    settings: Settings,
+    search: String,
+    selected: Option<String>,
+    history: Vec<String>,
+    /// Which way to build the selected item is shown, when it has several.
+    option: usize,
+    shop_key: Option<String>,
+    /// Put the cursor in the search box on the next frame.
+    focus_search: bool,
+    first_frame: bool,
+    /// Widths of the shop and the recipe panel last frame, to resize the window by
+    /// exactly the panel when it opens or closes.
+    shop_width: f32,
+    recipe_width: f32,
+}
+
+impl ShopApp {
+    pub fn new(
+        cc: &eframe::CreationContext<'_>,
+        db: Db,
+        mut settings: Settings,
+        shop_key: Option<String>,
+        selected: Option<String>,
+    ) -> Self {
+        style::install(&cc.egui_ctx);
+        if !db.shop.iter().any(|t| t.id == settings.tab) {
+            settings.tab = Settings::default().tab;
+        }
+        let selected = selected.filter(|id| db.items.contains_key(id));
+        Self {
+            icons: load_icons(&cc.egui_ctx),
+            db,
+            settings,
+            search: String::new(),
+            selected,
+            history: Vec::new(),
+            option: 0,
+            shop_key,
+            focus_search: true,
+            first_frame: true,
+            shop_width: SHOP_WIDTH,
+            recipe_width: RECIPE_WIDTH,
+        }
+    }
+
+    fn t<'a>(&self, es: &'a str, en: &'a str) -> &'a str {
+        match self.settings.lang {
+            Lang::Es => es,
+            Lang::En => en,
+        }
+    }
+
+    fn tr<'a>(&self, text: &'a Text) -> &'a str {
+        self.t(&text.name_es, &text.name_en)
+    }
+
+    /// An interface string taken from the game, such as "search" or "recipe".
+    fn ui_text<'a>(&'a self, key: &'a str) -> &'a str {
+        self.db.ui.get(key).map_or(key, |t| self.tr(t))
+    }
+
+    fn name<'a>(&'a self, id: &'a str) -> &'a str {
+        self.db.items.get(id).map_or(id, |item| self.t(&item.name_es, &item.name_en))
+    }
+
+    fn matches(&self, id: &str, query: &str) -> bool {
+        let item = &self.db.items[id];
+        fold(&item.name_es).contains(query) || fold(&item.name_en).contains(query)
+    }
+
+    /// Items not out yet are left out unless the player asked to see them.
+    fn visible(&self, id: &str) -> bool {
+        self.settings.show_unreleased || self.db.items.get(id).is_some_and(|i| !i.unreleased)
+    }
+
+    fn visible_items<'a>(&self, ids: &'a [String]) -> Vec<&'a String> {
+        ids.iter().filter(|id| self.visible(id)).collect()
+    }
+
+    /// The categories of a tab with the items to show, leaving out the ones left empty.
+    fn categories<'a>(&self, tab: &'a Tab) -> Vec<(&'a Category, Vec<&'a String>)> {
+        tab.categories
+            .iter()
+            .map(|c| (c, self.visible_items(&c.items)))
+            .filter(|(_, ids)| !ids.is_empty())
+            .collect()
+    }
+
+    fn sorted_by_cost<'a>(&self, ids: &'a [String]) -> Vec<&'a String> {
+        let mut sorted = self.visible_items(ids);
+        sorted.sort_by_key(|u| self.db.items[*u].cost);
+        sorted
+    }
+
+    fn apply(&mut self, ctx: &egui::Context, action: Action) {
+        match action {
+            Action::Select(id) => {
+                if self.selected.as_deref() == Some(id.as_str()) {
+                    return;
+                }
+                if let Some(current) = self.selected.take() {
+                    self.history.push(current);
+                }
+                self.selected = Some(id);
+                self.option = 0;
+                return;
+            }
+            Action::Back => {
+                if let Some(previous) = self.history.pop() {
+                    self.selected = Some(previous);
+                    self.option = 0;
+                }
+                return;
+            }
+            Action::Option(i) => {
+                self.option = i;
+                return;
+            }
+            Action::Tab(id) => {
+                self.search.clear();
+                self.settings.tab = id;
+            }
+            Action::Lang(lang) => self.settings.lang = lang,
+            Action::Side(side) => self.settings.shop_side = side,
+            Action::Layout(layout) => self.settings.layout = layout,
+            Action::ShowUnreleased(show) => self.settings.show_unreleased = show,
+            Action::ToggleRecipe => {
+                self.settings.recipe_panel = !self.settings.recipe_panel;
+                self.resize_for_recipe(ctx);
+            }
+        }
+        self.settings.save();
+    }
+
+    /// Grows or shrinks the window by the recipe panel's width, keeping the shop where it
+    /// is on screen, as Dota's shop stays put when its guide panel opens.
+    fn resize_for_recipe(&self, ctx: &egui::Context) {
+        let (outer, inner, full) = ctx.input(|i| {
+            let v = i.viewport();
+            (v.outer_rect, v.inner_rect, v.maximized.unwrap_or(false) || v.fullscreen.unwrap_or(false))
+        });
+        let (Some(outer), Some(inner)) = (outer, inner) else { return };
+        if full {
+            return;
+        }
+        let width = self.shop_width + if self.settings.recipe_panel { self.recipe_width } else { 0.0 };
+        ctx.send_viewport_cmd(ViewportCommand::InnerSize(Vec2::new(width, inner.height())));
+        if self.settings.shop_side == Side::Right {
+            // The panel opens to the left of the shop: move the window by as much.
+            let shift = inner.width() - width;
+            ctx.send_viewport_cmd(ViewportCommand::OuterPosition(outer.min + Vec2::new(shift, 0.0)));
+        }
+    }
+
+    // ---- drawing pieces ----------------------------------------------------------------
+
+    fn paint_texture(&self, painter: &Painter, rect: Rect, name: &str, tint: Color32) {
+        if let Some(texture) = self.icons.get(name) {
+            painter.image(texture.id(), rect, UV, tint);
+        }
+    }
+
+    fn paint_icon(&self, painter: &Painter, rect: Rect, id: &str) {
+        if self.icons.contains_key(id) {
+            self.paint_texture(painter, rect, id, Color32::WHITE);
+            return;
+        }
+        // Items not out yet have no icon in the game files: an empty slot with the
+        // item's name written in it.
+        self.paint_texture(painter, rect, "_empty", Color32::WHITE);
+        // The largest size at which the name fits the slot without splitting a word.
+        let (name, width) = (self.name(id), rect.width() - 2.0);
+        let fits = |size: f32| {
+            let words_fit = name
+                .split_whitespace()
+                .all(|word| painter.layout_no_wrap(word.to_owned(), regular(size), style::TEXT).size().x < width);
+            words_fit && painter.layout(name.to_owned(), regular(size), style::TEXT, width).size().y <= rect.height()
+        };
+        let size = [13.0, 12.0, 11.0, 10.0, 9.0, 8.0, 7.0].into_iter().find(|&s| fits(s)).unwrap_or(7.0);
+        let galley = painter.layout(name.to_owned(), regular(size), style::TEXT, width);
+        painter.galley(rect.center() - galley.size() / 2.0, galley, style::TEXT);
+    }
+
+    fn border(&self, id: &str) -> Color32 {
+        let upgrade = self.db.items.get(id).is_some_and(|i| !i.recipes.is_empty());
+        if upgrade { style::BORDER_UPGRADE } else { style::BORDER_BASIC }
+    }
+
+    /// The gold coins and a price, anchored at `pos`. Returns the rect it took.
+    fn price_tag(&self, painter: &Painter, pos: Pos2, align: Align2, cost: u32, font: FontId) -> Rect {
+        let height = font.size;
+        let galley = painter.layout_no_wrap(price(cost), font, style::GOLD);
+        let coin = self.icons.get("_gold").map(|t| {
+            let size = t.resolution_vec2();
+            (t.id(), Vec2::new(height * size.x / size.y, height))
+        });
+        let coin_w = coin.map_or(0.0, |(_, size)| size.x + 4.0);
+        let rect = align.anchor_size(pos, Vec2::new(coin_w + galley.size().x, galley.size().y.max(height)));
+        if let Some((texture, size)) = coin {
+            let coin_rect = Rect::from_min_size(Pos2::new(rect.min.x, rect.center().y - height / 2.0), size);
+            painter.image(texture, coin_rect, UV, Color32::WHITE);
+        }
+        let text_pos = Pos2::new(rect.min.x + coin_w, rect.center().y - galley.size().y / 2.0);
+        painter.galley(text_pos, galley, style::GOLD);
+        rect
+    }
+
+    /// An item icon in a slot, like those of Dota's shop. Returns true when clicked.
+    fn tile(&self, ui: &egui::Ui, rect: Rect, id: &str, salt: impl egui::AsIdSalt) -> bool {
+        let response = ui.interact(rect, Id::unique(("tile", salt)), Sense::click());
+        let painter = ui.painter();
+        self.paint_icon(painter, rect, id);
+        let (width, color) = if self.selected.as_deref() == Some(id) {
+            (2.0, style::BORDER_SELECTED)
+        } else if response.hovered() {
+            (1.5, style::BORDER_HOVER)
+        } else {
+            (1.0, self.border(id))
+        };
+        painter.rect_stroke(rect, 2.0, Stroke::new(width, color), StrokeKind::Inside);
+        response.on_hover_ui(|ui| self.hover_card(ui, id)).clicked()
+    }
+
+    fn hover_card(&self, ui: &mut egui::Ui, id: &str) {
+        ui.label(RichText::new(self.name(id)).font(bold(17.0)).color(Color32::WHITE));
+        let Some(item) = self.db.items.get(id) else { return };
+        ui.horizontal(|ui| {
+            if let Some(coin) = self.icons.get("_gold") {
+                let size = coin.resolution_vec2();
+                let sized = egui::load::SizedTexture::new(coin.id(), Vec2::new(15.0 * size.x / size.y, 15.0));
+                ui.add(egui::Image::new(sized));
+            }
+            ui.label(RichText::new(price(item.cost)).font(semibold(15.0)).color(style::GOLD));
+            if item.antique {
+                ui.add_space(8.0);
+                let antique = self.ui_text("antique").to_uppercase();
+                ui.label(RichText::new(antique).font(semibold(13.0)).color(style::ANTIQUE));
+            }
+        });
+        if item.recipes.len() > 1 {
+            let ways = format!("{} {}", item.recipes.len(), self.t("formas de armarlo", "ways to build it"));
+            ui.label(RichText::new(ways).color(style::TEXT_DIM));
+        }
+        if item.unreleased {
+            ui.label(RichText::new(self.unreleased_text()).font(semibold(13.0)).color(style::TEXT_DIM));
+        }
+    }
+
+    fn unreleased_text(&self) -> String {
+        self.t("Aún no disponible", "Not out yet").to_uppercase()
+    }
+
+    fn square_button(&self, ui: &egui::Ui, rect: Rect, salt: &str, active: bool) -> Response {
+        let response = ui.interact(rect, Id::unique(("button", salt)), Sense::click());
+        let fill = if active {
+            Color32::from_rgb(64, 69, 76)
+        } else if response.hovered() {
+            style::BUTTON_HOVER
+        } else {
+            style::BUTTON
+        };
+        ui.painter().rect(rect, 3.0, fill, Stroke::new(1.0, Color32::from_rgb(58, 61, 65)), StrokeKind::Inside);
+        response
+    }
+
+    // ---- the shop ----------------------------------------------------------------------
+
+    fn shop(&mut self, ui: &mut egui::Ui) -> Option<Action> {
+        let full = ui.max_rect();
+        // Claim the whole panel, or egui shrinks it to what the widgets use.
+        ui.expand_to_include_rect(full);
+        self.shop_width = full.width();
+        let painter = ui.painter().clone();
+        painter.rect_filled(full, 0.0, style::SHOP_BG);
+        let mut action = None;
+
+        // In the grid layout, two columns of categories with four icons to a row, as in
+        // Dota. The icons grow with the panel.
+        let (margin, col_gap, gap) = (16.0, 22.0, 5.0);
+        let col_w = ((full.width() - 2.0 * margin - col_gap) / 2.0).floor();
+        let cell_w = ((col_w - 3.0 * gap) / 4.0).floor();
+        let cell = Vec2::new(cell_w, (cell_w * ICON_RATIO).round());
+
+        let top = Rect::from_min_size(full.min, Vec2::new(full.width(), 56.0));
+        let tabs = Rect::from_min_size(Pos2::new(full.min.x, top.max.y), Vec2::new(full.width(), 36.0));
+        let tree = Rect::from_min_max(Pos2::new(full.min.x, full.max.y - (3.0 * cell.y + 70.0)), full.max);
+        let hint = Rect::from_min_max(Pos2::new(full.min.x, tree.min.y - 34.0), Pos2::new(full.max.x, tree.min.y));
+        let body = Rect::from_min_max(Pos2::new(full.min.x, tabs.max.y), hint.max);
+        style::gradient(&painter, body, style::BODY_TOP, style::BODY_BOTTOM);
+
+        action = self.top_row(ui, top).or(action);
+        action = self.tabs(ui, tabs).or(action);
+
+        let grid = Rect::from_min_max(
+            Pos2::new(body.min.x + margin, body.min.y + 12.0),
+            Pos2::new(body.max.x - margin, hint.min.y),
+        );
+        let searching = !self.search.trim().is_empty();
+        ui.scope_builder(UiBuilder::new().max_rect(grid), |ui| {
+            egui::ScrollArea::vertical()
+                .id_salt(("grid", searching, &self.settings.tab))
+                .auto_shrink(false)
+                .show(ui, |ui| {
+                    ui.spacing_mut().item_spacing = Vec2::ZERO;
+                    action = self.items(ui, cell, col_w, col_gap, gap).or(action.take());
+                });
+        });
+        self.key_hint(&painter, hint, margin);
+        action = self.tree(ui, tree, cell).or(action);
+
+        if self.settings.recipe_panel {
+            // A thin edge between the shop and the recipe panel.
+            let edge_x = match self.settings.shop_side {
+                Side::Right => full.min.x + 0.5,
+                Side::Left => full.max.x - 0.5,
+            };
+            painter.vline(edge_x, full.y_range(), Stroke::new(1.0, Color32::from_rgb(42, 45, 49)));
+        }
+        action
+    }
+
+    /// The « button, the search box, the layout buttons and the settings.
+    fn top_row(&mut self, ui: &mut egui::Ui, rect: Rect) -> Option<Action> {
+        let painter = ui.painter().clone();
+        let mut action = None;
+        let y = rect.center().y;
+        let size = 34.0;
+
+        // Like Dota's, the « button sits on the edge that faces the recipe panel.
+        let shop_right = self.settings.shop_side == Side::Right;
+        let toggle_size = Vec2::new(24.0, size);
+        let (toggle, left, right) = if shop_right {
+            let r = Rect::from_min_size(Pos2::new(rect.min.x + 8.0, y - size / 2.0), toggle_size);
+            (r, r.max.x + 8.0, rect.max.x - 16.0)
+        } else {
+            let r = Rect::from_min_size(Pos2::new(rect.max.x - 8.0 - toggle_size.x, y - size / 2.0), toggle_size);
+            (r, rect.min.x + 16.0, r.min.x - 10.0)
+        };
+        let gear = Rect::from_center_size(Pos2::new(right - size / 2.0, y), Vec2::splat(size));
+        let columns = gear.translate(Vec2::new(-(size + 10.0), 0.0));
+        let grid = columns.translate(Vec2::new(-(size + 4.0), 0.0));
+        let field = Rect::from_min_max(Pos2::new(left, y - 18.0), Pos2::new(grid.min.x - 10.0, y + 18.0));
+
+        self.search_field(ui, &painter, field);
+
+        let open = self.settings.recipe_panel;
+        let response = self.square_button(ui, toggle, "recipe_toggle", false);
+        // The arrows point where the panel goes: out when it is closed, back when open.
+        let points_left = shop_right != open;
+        let color = if response.hovered() { style::TAB_TEXT_ACTIVE } else { style::TAB_TEXT };
+        double_chevron(&painter, toggle.center(), points_left, color);
+        let tip = if open {
+            self.t("Esconder el panel de receta", "Hide the recipe panel")
+        } else {
+            self.t("Mostrar el panel de receta", "Show the recipe panel")
+        };
+        if response.on_hover_text(tip).clicked() {
+            action = Some(Action::ToggleRecipe);
+        }
+
+        let layouts = [
+            (grid, Layout::Grid, self.t("Vista en cuadrícula", "Grid layout")),
+            (columns, Layout::Columns, self.t("Vista en columnas", "Column layout")),
+        ];
+        for (r, layout, tip) in layouts {
+            let active = self.settings.layout == layout;
+            let response = self.square_button(ui, r, tip, active);
+            let color = if active || response.hovered() { style::TAB_TEXT_ACTIVE } else { style::TEXT_DIM };
+            layout_icon(&painter, r.center(), layout, color);
+            if response.on_hover_text(tip).clicked() && !active {
+                action = Some(Action::Layout(layout));
+            }
+        }
+
+        let response = self.square_button(ui, gear, "settings", false);
+        let tint = if response.hovered() { style::TAB_TEXT_ACTIVE } else { style::TAB_TEXT };
+        self.paint_texture(&painter, Rect::from_center_size(gear.center(), Vec2::splat(22.0)), "_gear", tint);
+        let response = response.on_hover_text(self.t("Ajustes", "Settings"));
+        self.settings_menu(&response).or(action)
+    }
+
+    fn search_field(&mut self, ui: &mut egui::Ui, painter: &Painter, field: Rect) {
+        let y = field.center().y;
+        painter.rect(field, 3.0, style::SEARCH_BG, Stroke::new(1.0, Color32::from_rgb(46, 48, 51)), StrokeKind::Inside);
+        let glass = Rect::from_center_size(Pos2::new(field.min.x + 19.0, y), Vec2::splat(20.0));
+        self.paint_texture(painter, glass, "_search", style::TEXT_DIM);
+        let clear = Rect::from_center_size(Pos2::new(field.max.x - 16.0, y), Vec2::splat(20.0));
+        let edit_rect = Rect::from_min_max(Pos2::new(glass.max.x + 8.0, field.min.y), Pos2::new(clear.min.x - 4.0, field.max.y));
+        let hint = RichText::new(self.ui_text("search")).font(regular(18.0)).color(style::HINT);
+        let id = Id::unique(SEARCH_ID);
+        let edit = egui::TextEdit::singleline(&mut self.search)
+            .id(id)
+            .frame(Frame::NONE)
+            .margin(egui::Margin::ZERO)
+            .align(Align2::LEFT_CENTER)
+            .font(regular(18.0))
+            .text_color(style::TEXT)
+            .hint_text(hint);
+        ui.put(edit_rect, edit);
+        if self.focus_search {
+            ui.memory_mut(|m| m.request_focus(id));
+            self.focus_search = false;
+        }
+        if !self.search.is_empty() {
+            let response = ui.interact(clear, id.with("clear"), Sense::click());
+            let color = if response.hovered() { style::TEXT } else { style::TEXT_DIM };
+            let (c, k) = (clear.center(), 5.0);
+            painter.line_segment([c + Vec2::new(-k, -k), c + Vec2::new(k, k)], Stroke::new(1.6, color));
+            painter.line_segment([c + Vec2::new(-k, k), c + Vec2::new(k, -k)], Stroke::new(1.6, color));
+            if response.clicked() {
+                self.search.clear();
+            }
+        }
+    }
+
+    /// The menu under the gear: items not out yet, language and the shop's side.
+    fn settings_menu(&self, gear: &Response) -> Option<Action> {
+        let mut action = None;
+        egui::Popup::from_toggle_button_response(gear)
+            .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+            .align(egui::RectAlign::BOTTOM_END)
+            .gap(4.0)
+            .show(|ui| {
+                ui.set_max_width(300.0);
+                ui.spacing_mut().item_spacing = Vec2::new(6.0, 6.0);
+                let heading = |ui: &mut egui::Ui, text: &str| {
+                    ui.label(RichText::new(text.to_uppercase()).font(semibold(13.0)).color(style::HEADER));
+                };
+
+                heading(ui, self.t("Objetos", "Items"));
+                let mut show = self.settings.show_unreleased;
+                let label = self.t("Mostrar los que aún no salen", "Show the ones not out yet");
+                if ui.checkbox(&mut show, RichText::new(label).font(regular(15.0))).changed() {
+                    action = Some(Action::ShowUnreleased(show));
+                }
+                let count = self.db.items.values().filter(|i| i.unreleased).count();
+                let note = match self.settings.lang {
+                    Lang::Es => format!(
+                        "{count} objetos del evento están en los archivos del juego pero sin imagen, \
+                         así que todavía no salieron."
+                    ),
+                    Lang::En => format!(
+                        "{count} event items are in the game files but have no image, so they are not out yet."
+                    ),
+                };
+                ui.add(egui::Label::new(RichText::new(note).font(regular(13.0)).color(style::TEXT_DIM)).wrap());
+                ui.separator();
+
+                heading(ui, self.t("Idioma", "Language"));
+                ui.horizontal(|ui| {
+                    for (lang, name) in [(Lang::Es, "Español"), (Lang::En, "English")] {
+                        let text = RichText::new(name).font(regular(15.0));
+                        if ui.selectable_label(self.settings.lang == lang, text).clicked() {
+                            action = Some(Action::Lang(lang));
+                        }
+                    }
+                });
+                ui.separator();
+
+                heading(ui, self.t("Tienda", "Shop"));
+                ui.horizontal(|ui| {
+                    let sides = [(Side::Left, self.t("Izquierda", "Left")), (Side::Right, self.t("Derecha", "Right"))];
+                    for (side, name) in sides {
+                        let text = RichText::new(name).font(regular(15.0));
+                        if ui.selectable_label(self.settings.shop_side == side, text).clicked() {
+                            action = Some(Action::Side(side));
+                        }
+                    }
+                });
+            });
+        action
+    }
+
+    fn tabs(&self, ui: &egui::Ui, rect: Rect) -> Option<Action> {
+        let painter = ui.painter();
+        let n = self.db.shop.len() as f32;
+        let (margin, gap) = ((rect.width() * 0.06).round(), 8.0);
+        let width = (rect.width() - 2.0 * margin - gap * (n - 1.0)) / n;
+        let searching = !self.search.trim().is_empty();
+        let mut action = None;
+        for (i, tab) in self.db.shop.iter().enumerate() {
+            let min = Pos2::new(rect.min.x + margin + i as f32 * (width + gap), rect.min.y + 2.0);
+            let r = Rect::from_min_size(min, Vec2::new(width, rect.height() - 2.0));
+            let response = ui.interact(r, Id::unique(("tab", i)), Sense::click());
+            let active = !searching && tab.id == self.settings.tab;
+            let fill = if active {
+                style::BODY_TOP
+            } else if response.hovered() {
+                style::TAB_HOVER
+            } else {
+                style::TAB
+            };
+            painter.rect_filled(r, CornerRadius { nw: 3, ne: 3, sw: 0, se: 0 }, fill);
+            let color = if active || response.hovered() { style::TAB_TEXT_ACTIVE } else { style::TAB_TEXT };
+            spaced(painter, r.center(), Align2::CENTER_CENTER, self.tr(&tab.name), semibold(15.0), color);
+            if response.clicked() {
+                action = Some(Action::Tab(tab.id.clone()));
+            }
+        }
+        action
+    }
+
+    fn items(&self, ui: &mut egui::Ui, cell: Vec2, col_w: f32, col_gap: f32, gap: f32) -> Option<Action> {
+        let query = fold(self.search.trim());
+        if !query.is_empty() {
+            return self.search_results(ui, &query, gap);
+        }
+        let tab = self.db.shop.iter().find(|t| t.id == self.settings.tab)?;
+        match self.settings.layout {
+            Layout::Grid => self.grid(ui, tab, cell, col_w, col_gap, gap),
+            Layout::Columns => self.columns(ui, tab, cell, gap),
+        }
+    }
+
+    /// Dota's grid layout: categories two by two, four icons to a row.
+    fn grid(&self, ui: &mut egui::Ui, tab: &Tab, cell: Vec2, col_w: f32, col_gap: f32, gap: f32) -> Option<Action> {
+        let header_h = 28.0;
+        let mut action = None;
+        for (row, pair) in self.categories(tab).chunks(2).enumerate() {
+            let rows = pair.iter().map(|(_, ids)| ids.len().div_ceil(4)).max().unwrap_or(0) as f32;
+            let height = header_h + rows * (cell.y + gap) + 16.0;
+            let (rect, _) = ui.allocate_exact_size(Vec2::new(2.0 * col_w + col_gap, height), Sense::hover());
+            for (col, (category, ids)) in pair.iter().enumerate() {
+                let x0 = rect.min.x + col as f32 * (col_w + col_gap);
+                let title = self.tr(&category.name);
+                spaced(ui.painter(), Pos2::new(x0, rect.min.y + 2.0), Align2::LEFT_TOP, title, semibold(16.0), style::HEADER);
+                for (k, id) in ids.iter().enumerate() {
+                    let min = Pos2::new(
+                        x0 + (k % 4) as f32 * (cell.x + gap),
+                        rect.min.y + header_h + (k / 4) as f32 * (cell.y + gap),
+                    );
+                    if self.tile(ui, Rect::from_min_size(min, cell), id, ("grid", row, col, k)) {
+                        action = Some(Action::Select(id.to_string()));
+                    }
+                }
+            }
+        }
+        action
+    }
+
+    /// Dota's column layout: every category side by side, its icons stacked under it.
+    /// When a tab has few categories, each column fits more than one icon to a row.
+    fn columns(&self, ui: &mut egui::Ui, tab: &Tab, cell: Vec2, gap: f32) -> Option<Action> {
+        let categories = self.categories(tab);
+        if categories.is_empty() {
+            return None;
+        }
+        let n = categories.len() as f32;
+        let col_gap = 8.0;
+        let width = ui.available_width();
+        let col_w = ((width - col_gap * (n - 1.0)) / n).floor();
+        let cell = if cell.x > col_w { Vec2::new(col_w, (col_w * ICON_RATIO).round()) } else { cell };
+        let per_row = (((col_w + gap) / (cell.x + gap)).floor() as usize).max(1);
+
+        let headers: Vec<_> = categories
+            .iter()
+            .map(|(c, _)| style::fitted_header(ui.painter(), self.tr(&c.name), 14.0, col_w, style::HEADER))
+            .collect();
+        let header_h = headers.iter().map(|g| g.size().y).fold(0.0, f32::max) + 8.0;
+        let rows = categories.iter().map(|(_, ids)| ids.len().div_ceil(per_row)).max().unwrap_or(0) as f32;
+        let (rect, _) = ui.allocate_exact_size(Vec2::new(width, header_h + rows * (cell.y + gap) + 12.0), Sense::hover());
+
+        let mut action = None;
+        for (col, ((_, ids), header)) in categories.iter().zip(headers).enumerate() {
+            let x0 = rect.min.x + col as f32 * (col_w + col_gap);
+            ui.painter().galley(Pos2::new(x0, rect.min.y), header, style::HEADER);
+            for (k, id) in ids.iter().enumerate() {
+                let min = Pos2::new(
+                    x0 + (k % per_row) as f32 * (cell.x + gap),
+                    rect.min.y + header_h + (k / per_row) as f32 * (cell.y + gap),
+                );
+                if self.tile(ui, Rect::from_min_size(min, cell), id, ("column", col, k)) {
+                    action = Some(Action::Select(id.to_string()));
+                }
+            }
+        }
+        action
+    }
+
+    /// Dota's search: the matching items of every tab, in shop order, eight to a row.
+    fn search_results(&self, ui: &mut egui::Ui, query: &str, gap: f32) -> Option<Action> {
+        let mut seen = HashSet::new();
+        let hits: Vec<&String> = self
+            .db
+            .shop
+            .iter()
+            .flat_map(|t| &t.categories)
+            .flat_map(|c| &c.items)
+            .filter(|id| self.visible(id) && seen.insert(id.as_str()) && self.matches(id, query))
+            .collect();
+
+        let width = ui.available_width();
+        let (header, _) = ui.allocate_exact_size(Vec2::new(width, 30.0), Sense::hover());
+        let title = self.ui_text("search_results");
+        spaced(ui.painter(), header.left_top(), Align2::LEFT_TOP, title, semibold(16.0), style::HEADER);
+        if hits.is_empty() {
+            let (r, _) = ui.allocate_exact_size(Vec2::new(width, 30.0), Sense::hover());
+            let text = self.ui_text("no_results");
+            ui.painter().text(r.left_center(), Align2::LEFT_CENTER, text, regular(16.0), style::TEXT_DIM);
+            return None;
+        }
+        let cell_w = ((width - 7.0 * gap) / 8.0).floor();
+        let cell = Vec2::new(cell_w, (cell_w * ICON_RATIO).round());
+        let rows = hits.len().div_ceil(8) as f32;
+        let (rect, _) = ui.allocate_exact_size(Vec2::new(width, rows * (cell.y + gap)), Sense::hover());
+        let mut action = None;
+        for (k, id) in hits.into_iter().enumerate() {
+            let min = rect.min + Vec2::new((k % 8) as f32 * (cell.x + gap), (k / 8) as f32 * (cell.y + gap));
+            if self.tile(ui, Rect::from_min_size(min, cell), id, ("found", k)) {
+                action = Some(Action::Select(id.clone()));
+            }
+        }
+        action
+    }
+
+    /// Where Dota's shop has its "CTRL + Right-click" hint.
+    fn key_hint(&self, painter: &Painter, rect: Rect, margin: f32) {
+        let c = Pos2::new(rect.min.x + margin + 9.0, rect.center().y);
+        painter.circle_stroke(c, 8.0, Stroke::new(1.2, style::TEXT_DIM));
+        painter.text(c, Align2::CENTER_CENTER, "?", semibold(12.0), style::TEXT_DIM);
+        let text = match &self.shop_key {
+            // Dota names keys by the US layout; "`" is the key under Esc.
+            Some(k) if k == "`" => self.t("Tecla de la tienda en Dota: ` (bajo Esc)", "Dota shop key: ` (under Esc)").to_owned(),
+            Some(k) => format!("{} {k}", self.t("Tecla de la tienda en Dota:", "Dota shop key:")),
+            None => self.t("No se encontró la tecla de la tienda de Dota", "Dota shop key not found").to_owned(),
+        };
+        painter.text(Pos2::new(c.x + 16.0, c.y), Align2::LEFT_CENTER, text, regular(15.0), style::TEXT_DIM);
+    }
+
+    /// Dota's recipe tree under the grid: what the item builds into on top, the item,
+    /// and its parts below, joined by lines.
+    fn tree(&self, ui: &egui::Ui, rect: Rect, cell: Vec2) -> Option<Action> {
+        let painter = ui.painter();
+        style::gradient(painter, rect, style::TREE_BG, Color32::from_rgb(20, 19, 18));
+        painter.hline(rect.x_range(), rect.min.y, Stroke::new(1.0, Color32::from_rgb(44, 42, 39)));
+        let Some(id) = self.selected.as_deref() else {
+            let text = self.t("Elige un objeto para ver cómo se arma", "Pick an item to see how it is built");
+            painter.text(rect.center(), Align2::CENTER_CENTER, text, regular(16.0), style::HINT);
+            return None;
+        };
+        let item = self.db.items.get(id)?;
+        let mut action = None;
+        let line = Stroke::new(2.0, style::TREE_LINE);
+        let gap = 8.0;
+        let cx = rect.center().x;
+        let top_y = rect.min.y + 14.0;
+        let center = Rect::from_min_size(Pos2::new(cx - cell.x / 2.0, top_y + cell.y + 14.0), cell);
+        let several = item.recipes.len() > 1;
+
+        // What it builds into. The corners are left free for the ways to build it.
+        let room = rect.width() - if several { 2.0 * 110.0 } else { 24.0 };
+        let fit = ((room + gap) / (cell.x + gap)).floor().max(1.0) as usize;
+        let parents = self.sorted_by_cost(&item.used_in);
+        let parents = &parents[..parents.len().min(fit)];
+        let total = parents.len() as f32 * (cell.x + gap) - gap;
+        let parent_rects: Vec<Rect> = (0..parents.len())
+            .map(|k| Rect::from_min_size(Pos2::new(cx - total / 2.0 + k as f32 * (cell.x + gap), top_y), cell))
+            .collect();
+        for r in &parent_rects {
+            painter.line_segment([r.center_bottom(), center.center_top()], line);
+        }
+
+        // Its parts, spread across the width like in Dota.
+        let option = self.option.min(item.recipes.len().saturating_sub(1));
+        let recipe = item.recipes.get(option);
+        let mut parts: Vec<&str> = recipe.map_or(Vec::new(), |r| r.components.iter().map(String::as_str).collect());
+        if recipe.is_some_and(|r| r.scroll_cost > 0) {
+            parts.push("_recipe");
+        }
+        let step = rect.width() / parts.len().max(1) as f32;
+        let part_y = center.max.y + 24.0;
+        let part_rects: Vec<Rect> = (0..parts.len())
+            .map(|k| Rect::from_min_size(Pos2::new(rect.min.x + step * (k as f32 + 0.5) - cell.x / 2.0, part_y), cell))
+            .collect();
+        for r in &part_rects {
+            painter.line_segment([center.center_bottom(), r.center_top()], line);
+        }
+
+        for (k, (p, r)) in parents.iter().zip(&parent_rects).enumerate() {
+            if self.tile(ui, *r, p, ("into", k)) {
+                action = Some(Action::Select(p.to_string()));
+            }
+        }
+        self.tile(ui, center, id, "selected");
+        for (k, (p, r)) in parts.iter().zip(&part_rects).enumerate() {
+            if *p == "_recipe" {
+                let cost = recipe.map_or(0, |r| r.scroll_cost);
+                self.scroll_tile(ui, *r, cost);
+            } else if self.tile(ui, *r, p, ("part", k)) {
+                action = Some(Action::Select(p.to_string()));
+            }
+        }
+
+        if several {
+            // Small numbered buttons in the corner pick which way is drawn.
+            let size = 22.0;
+            let label = self.t("Forma", "Way");
+            spaced(painter, Pos2::new(rect.min.x + 14.0, top_y), Align2::LEFT_TOP, label, semibold(12.0), style::TEXT_DIM);
+            for i in 0..item.recipes.len() {
+                let min = Pos2::new(rect.min.x + 14.0 + (i % 4) as f32 * (size + 4.0), top_y + 18.0 + (i / 4) as f32 * (size + 4.0));
+                let r = Rect::from_min_size(min, Vec2::splat(size));
+                let response = ui.interact(r, Id::unique(("tree_way", i)), Sense::click());
+                let active = i == option;
+                let fill = if active || response.hovered() { style::BUTTON_HOVER } else { style::BUTTON };
+                let stroke = if active { style::BORDER_SELECTED } else { Color32::from_rgb(58, 61, 65) };
+                painter.rect(r, 2.0, fill, Stroke::new(1.0, stroke), StrokeKind::Inside);
+                painter.text(r.center(), Align2::CENTER_CENTER, (i + 1).to_string(), semibold(13.0), style::TEXT);
+                if response.clicked() {
+                    action = Some(Action::Option(i));
+                }
+            }
+        }
+        action
+    }
+
+    fn scroll_tile(&self, ui: &egui::Ui, rect: Rect, cost: u32) {
+        let response = ui.interact(rect, Id::unique("tree_recipe"), Sense::hover());
+        self.paint_texture(ui.painter(), rect, "_recipe", Color32::WHITE);
+        ui.painter().rect_stroke(rect, 2.0, Stroke::new(1.0, style::BORDER_UPGRADE), StrokeKind::Inside);
+        response.on_hover_ui(|ui| {
+            ui.label(RichText::new(self.ui_text("recipe")).font(bold(17.0)).color(Color32::WHITE));
+            ui.label(RichText::new(price(cost)).font(semibold(15.0)).color(style::GOLD));
+        });
+    }
+
+    // ---- the recipe panel --------------------------------------------------------------
+
+    fn detail(&self, ui: &mut egui::Ui) -> Option<Action> {
+        let Some(id) = self.selected.as_deref() else {
+            let rect = ui.max_rect();
+            let text = self.t(
+                "Haz clic en un objeto de la tienda para ver cómo se arma.",
+                "Click an item in the shop to see how it is built.",
+            );
+            let galley = ui.painter().layout(text.to_owned(), regular(16.0), style::TEXT_DIM, rect.width() - 40.0);
+            ui.painter().galley(rect.center() - galley.size() / 2.0, galley, style::TEXT_DIM);
+            return None;
+        };
+        let item = self.db.items.get(id)?;
+        let mut action = None;
+        egui::ScrollArea::vertical().id_salt("detail").auto_shrink(false).show(ui, |ui| {
+            ui.spacing_mut().item_spacing = Vec2::new(6.0, 2.0);
+            action = self.detail_header(ui, id, item);
+            ui.add_space(10.0);
+            Frame::NONE.inner_margin(egui::Margin::symmetric(14, 0)).show(ui, |ui| {
+                action = self.detail_body(ui, id, item).or(action.take());
+            });
+            ui.add_space(14.0);
+        });
+        action
+    }
+
+    /// Like the top of Dota's item tooltip: icon, name and price.
+    fn detail_header(&self, ui: &mut egui::Ui, id: &str, item: &Item) -> Option<Action> {
+        let width = ui.available_width();
+        let back = !self.history.is_empty();
+        let icon_size = Vec2::new(66.0, 48.0);
+        let text_x = 14.0 + if back { 32.0 } else { 0.0 } + icon_size.x + 12.0;
+        let name = ui.painter().layout(self.name(id).to_owned(), bold(20.0), Color32::WHITE, width - text_x - 12.0);
+        let note = item.listed_cost > 0 && item.listed_cost != item.cost;
+        let extra_line = note || item.unreleased;
+        let text_h = name.size().y + 24.0 + if extra_line { 16.0 } else { 0.0 };
+        let (rect, _) = ui.allocate_exact_size(Vec2::new(width, text_h.max(icon_size.y) + 28.0), Sense::hover());
+        let painter = ui.painter();
+        style::gradient(painter, rect, style::TIP_HEADER_TOP, style::TIP_HEADER_BOTTOM);
+        painter.hline(rect.x_range(), rect.max.y - 0.5, Stroke::new(1.0, Color32::from_rgb(52, 57, 62)));
+
+        let mut action = None;
+        let mut x = rect.min.x + 14.0;
+        if back {
+            let r = Rect::from_min_size(Pos2::new(x, rect.min.y + 14.0), Vec2::splat(24.0));
+            let response = self.square_button(ui, r, "back", false);
+            let c = r.center();
+            let chevron = [c + Vec2::new(3.0, -6.0), c + Vec2::new(-3.0, 0.0), c + Vec2::new(3.0, 6.0)];
+            painter.line_segment([chevron[0], chevron[1]], Stroke::new(2.0, style::TAB_TEXT));
+            painter.line_segment([chevron[1], chevron[2]], Stroke::new(2.0, style::TAB_TEXT));
+            if response.on_hover_text(self.t("Volver al objeto anterior", "Back to the previous item")).clicked() {
+                action = Some(Action::Back);
+            }
+            x = r.max.x + 8.0;
+        }
+        let icon = Rect::from_min_size(Pos2::new(x, rect.min.y + 14.0), icon_size);
+        self.paint_icon(painter, icon, id);
+        painter.rect_stroke(icon, 2.0, Stroke::new(1.0, self.border(id)), StrokeKind::Inside);
+
+        let text_x = rect.min.x + text_x;
+        let name_h = name.size().y;
+        painter.galley(Pos2::new(text_x, icon.min.y - 2.0), name, Color32::WHITE);
+        let price_pos = Pos2::new(text_x, icon.min.y + name_h + 3.0);
+        let tag = self.price_tag(painter, price_pos, Align2::LEFT_TOP, item.cost, semibold(17.0));
+        if item.antique {
+            let pos = Pos2::new(tag.max.x + 12.0, tag.center().y);
+            spaced(painter, pos, Align2::LEFT_CENTER, self.ui_text("antique"), semibold(13.0), style::ANTIQUE);
+        }
+        let below = Pos2::new(text_x, tag.max.y + 3.0);
+        if item.unreleased {
+            spaced(painter, below, Align2::LEFT_TOP, &self.unreleased_text(), semibold(12.0), style::TEXT_DIM);
+        } else if note {
+            let text = format!("{} {}", self.t("El archivo del juego dice", "The game file says"), item.listed_cost);
+            painter.text(below, Align2::LEFT_TOP, text, regular(12.0), style::HINT);
+        }
+        action
+    }
+
+    fn detail_body(&self, ui: &mut egui::Ui, id: &str, item: &Item) -> Option<Action> {
+        let mut action = None;
+        self.section(ui, self.t("Cómo se arma", "How to build it"));
+        if item.recipes.is_empty() {
+            let text = self.t("Objeto básico: no se arma.", "Basic item: it is not built.");
+            ui.label(RichText::new(text).font(regular(15.0)).color(style::TEXT_DIM));
+        } else {
+            let option = self.option.min(item.recipes.len() - 1);
+            if item.recipes.len() > 1 {
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing = Vec2::new(5.0, 5.0);
+                    for i in 0..item.recipes.len() {
+                        if self.way_button(ui, i, option == i) {
+                            action = Some(Action::Option(i));
+                        }
+                    }
+                });
+                ui.add_space(6.0);
+            }
+            action = self.recipe_rows(ui, id, option, 0, None).or(action);
+        }
+
+        let used_in = self.sorted_by_cost(&item.used_in);
+        if !used_in.is_empty() {
+            ui.add_space(14.0);
+            self.section(ui, self.t("Se usa en", "Used in"));
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing = Vec2::new(5.0, 5.0);
+                for (k, u) in used_in.iter().enumerate() {
+                    let (r, _) = ui.allocate_exact_size(Vec2::new(55.0, 40.0), Sense::hover());
+                    if self.tile(ui, r, u, ("used_in", k)) {
+                        action = Some(Action::Select(u.to_string()));
+                    }
+                }
+            });
+        }
+        action
+    }
+
+    fn section(&self, ui: &mut egui::Ui, title: &str) {
+        let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 24.0), Sense::hover());
+        let painter = ui.painter();
+        spaced(painter, Pos2::new(rect.min.x, rect.center().y - 3.0), Align2::LEFT_CENTER, title, semibold(13.0), style::HEADER);
+        painter.hline(rect.x_range(), rect.max.y - 3.0, Stroke::new(1.0, Color32::from_rgb(44, 49, 54)));
+        ui.add_space(4.0);
+    }
+
+    fn way_button(&self, ui: &mut egui::Ui, i: usize, active: bool) -> bool {
+        let (rect, response) = ui.allocate_exact_size(Vec2::new(76.0, 26.0), Sense::click());
+        let fill = if active {
+            Color32::from_rgb(42, 46, 51)
+        } else if response.hovered() {
+            style::TAB_HOVER
+        } else {
+            style::TAB
+        };
+        let stroke = if active { style::BORDER_UPGRADE } else { Color32::from_rgb(42, 44, 47) };
+        let painter = ui.painter();
+        painter.rect(rect, 2.0, fill, Stroke::new(1.0, stroke), StrokeKind::Inside);
+        let color = if active || response.hovered() { style::TAB_TEXT_ACTIVE } else { style::TAB_TEXT };
+        let label = format!("{} {}", self.t("Forma", "Way"), i + 1);
+        spaced(painter, rect.center(), Align2::CENTER_CENTER, &label, semibold(12.0), color);
+        response.clicked()
+    }
+
+    /// The parts of `id` (built the `option`-th way), each followed by its own parts.
+    /// `anchor` is the bottom of the parent's icon, where this level's line starts.
+    fn recipe_rows(&self, ui: &mut egui::Ui, id: &str, option: usize, depth: usize, anchor: Option<Pos2>) -> Option<Action> {
+        let recipe = self.db.items.get(id)?.recipes.get(option)?;
+        let mut action = None;
+        let mut line_from = anchor;
+        for part in &recipe.components {
+            let (icon, clicked) = self.item_row(ui, part, depth, line_from);
+            if clicked {
+                action = Some(Action::Select(part.clone()));
+            }
+            // The next sibling's line continues from this row.
+            if let Some(from) = line_from.as_mut() {
+                from.y = icon.center().y;
+            }
+            let has_recipe = self.db.items.get(part).is_some_and(|p| !p.recipes.is_empty());
+            if has_recipe && depth < MAX_DEPTH {
+                let child_anchor = Pos2::new(icon.min.x + 11.0, icon.max.y);
+                action = self.recipe_rows(ui, part, 0, depth + 1, Some(child_anchor)).or(action);
+            }
+        }
+        self.scroll_row(ui, recipe.scroll_cost, depth, line_from);
+        action
+    }
+
+    /// One row of the unfolded recipe. Returns its icon's rect and whether it was clicked.
+    fn item_row(&self, ui: &mut egui::Ui, id: &str, depth: usize, line_from: Option<Pos2>) -> (Rect, bool) {
+        let (rect, response) = ui.allocate_exact_size(Vec2::new(ui.available_width(), ROW_H), Sense::click());
+        let painter = ui.painter();
+        if response.hovered() {
+            painter.rect_filled(rect, 3.0, Color32::from_white_alpha(10));
+        }
+        let icon = self.row_icon(rect, depth);
+        connector(painter, line_from, icon);
+        self.paint_icon(painter, icon, id);
+        let border = if response.hovered() { style::BORDER_HOVER } else { self.border(id) };
+        painter.rect_stroke(icon, 2.0, Stroke::new(1.0, border), StrokeKind::Inside);
+
+        let item = self.db.items.get(id);
+        let tag = item.map(|i| {
+            let pos = Pos2::new(rect.max.x - 4.0, rect.center().y);
+            self.price_tag(painter, pos, Align2::RIGHT_CENTER, i.cost, semibold(14.0))
+        });
+        let color = if item.is_some_and(|i| i.antique) { style::ANTIQUE } else { style::TEXT };
+        let mut job = LayoutJob::default();
+        job.append(self.name(id), 0.0, TextFormat { font_id: regular(15.0), color, ..Default::default() });
+        if let Some(n) = item.map(|i| i.recipes.len()).filter(|n| *n > 1) {
+            let ways = format!("  {n} {}", self.t("formas", "ways"));
+            job.append(&ways, 0.0, TextFormat { font_id: regular(12.0), color: style::TEXT_DIM, ..Default::default() });
+        }
+        let right = tag.map_or(rect.max.x, |t| t.min.x);
+        job.wrap.max_width = (right - 8.0 - (icon.max.x + 8.0)).max(40.0);
+        let galley = painter.layout_job(job);
+        painter.galley(Pos2::new(icon.max.x + 8.0, rect.center().y - galley.size().y / 2.0), galley, color);
+        (icon, response.clicked())
+    }
+
+    fn scroll_row(&self, ui: &mut egui::Ui, scroll_cost: u32, depth: usize, line_from: Option<Pos2>) {
+        let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), ROW_H), Sense::hover());
+        let painter = ui.painter();
+        let icon = self.row_icon(rect, depth);
+        connector(painter, line_from, icon);
+        let mid = rect.center().y;
+        if scroll_cost > 0 {
+            self.paint_texture(painter, icon, "_recipe", Color32::WHITE);
+            painter.rect_stroke(icon, 2.0, Stroke::new(1.0, style::BORDER_UPGRADE), StrokeKind::Inside);
+            let label = self.ui_text("recipe");
+            painter.text(Pos2::new(icon.max.x + 8.0, mid), Align2::LEFT_CENTER, label, regular(15.0), style::TEXT);
+            self.price_tag(painter, Pos2::new(rect.max.x - 4.0, mid), Align2::RIGHT_CENTER, scroll_cost, semibold(14.0));
+        } else {
+            let label = self.t("Sin receta: se combinan solas", "No recipe: they combine on their own");
+            painter.text(Pos2::new(icon.min.x + 4.0, mid), Align2::LEFT_CENTER, label, regular(13.0), style::TEXT_DIM);
+        }
+    }
+
+    fn row_icon(&self, row: Rect, depth: usize) -> Rect {
+        let min = Pos2::new(row.min.x + depth as f32 * INDENT, row.center().y - ROW_ICON.y / 2.0);
+        Rect::from_min_size(min, ROW_ICON)
+    }
+}
+
+/// The olive elbow that ties a row to its parent: down from `from`, then across to the icon.
+fn connector(painter: &Painter, from: Option<Pos2>, icon: Rect) {
+    let Some(from) = from else { return };
+    let line = Stroke::new(2.0, style::TREE_LINE);
+    let y = icon.center().y;
+    painter.line_segment([from, Pos2::new(from.x, y)], line);
+    painter.line_segment([Pos2::new(from.x, y), Pos2::new(icon.min.x, y)], line);
+}
+
+/// Dota's « / » button: two chevrons pointing left or right.
+fn double_chevron(painter: &Painter, center: Pos2, left: bool, color: Color32) {
+    let stroke = Stroke::new(1.8, color);
+    let d = if left { -1.0 } else { 1.0 };
+    for offset in [-3.5, 3.5] {
+        let x = center.x + offset;
+        let tip = Pos2::new(x + d * 3.0, center.y);
+        painter.line_segment([Pos2::new(x - d * 3.0, center.y - 6.0), tip], stroke);
+        painter.line_segment([tip, Pos2::new(x - d * 3.0, center.y + 6.0)], stroke);
+    }
+}
+
+/// Four squares for the grid layout, three bars for the column layout.
+fn layout_icon(painter: &Painter, center: Pos2, layout: Layout, color: Color32) {
+    match layout {
+        Layout::Grid => {
+            let (side, gap) = (6.0, 2.0);
+            for (dx, dy) in [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] {
+                let c = center + Vec2::new(dx, dy) * (side + gap) / 2.0;
+                painter.rect_filled(Rect::from_center_size(c, Vec2::splat(side)), 1.0, color);
+            }
+        }
+        Layout::Columns => {
+            for dx in [-5.0, 0.0, 5.0] {
+                let r = Rect::from_center_size(center + Vec2::new(dx, 0.0), Vec2::new(3.5, 14.0));
+                painter.rect_filled(r, 1.0, color);
+            }
+        }
+    }
+}
+
+impl eframe::App for ShopApp {
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        if std::mem::take(&mut self.first_frame) {
+            style::dark_title_bar(frame);
+        }
+        let mut action = None;
+        if self.settings.recipe_panel {
+            let panel = match self.settings.shop_side {
+                Side::Right => egui::Panel::right("shop"),
+                Side::Left => egui::Panel::left("shop"),
+            };
+            panel
+                .resizable(true)
+                .default_size(SHOP_WIDTH)
+                .size_range(400.0..=860.0)
+                .show_separator_line(false)
+                .frame(Frame::NONE.fill(style::SHOP_BG))
+                .show(ui, |ui| action = self.shop(ui));
+            egui::CentralPanel::default().frame(Frame::NONE.fill(style::TIP_BODY)).show(ui, |ui| {
+                self.recipe_width = ui.max_rect().width();
+                action = self.detail(ui).or(action.take());
+            });
+        } else {
+            // Without the recipe panel the shop fills the window.
+            egui::CentralPanel::default()
+                .frame(Frame::NONE.fill(style::SHOP_BG))
+                .show(ui, |ui| action = self.shop(ui));
+        }
+
+        let (back, escape, find) = ui.input(|i| {
+            (
+                i.pointer.button_pressed(PointerButton::Extra1),
+                i.key_pressed(egui::Key::Escape),
+                i.modifiers.command && i.key_pressed(egui::Key::F),
+            )
+        });
+        if back {
+            action = Some(Action::Back);
+        }
+        if escape {
+            self.search.clear();
+        }
+        if find {
+            self.focus_search = true;
+        }
+        if let Some(a) = action {
+            let ctx = ui.ctx().clone();
+            self.apply(&ctx, a);
+        }
+    }
+}
+
+fn load_icons(ctx: &egui::Context) -> HashMap<&'static str, TextureHandle> {
+    let mut icons = HashMap::new();
+    for &(name, bytes) in ICONS {
+        let Ok(image) = image::load_from_memory_with_format(bytes, image::ImageFormat::Png) else {
+            continue;
+        };
+        let rgba = image.to_rgba8();
+        let size = [rgba.width() as usize, rgba.height() as usize];
+        let pixels = egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw());
+        icons.insert(name, ctx.load_texture(name, pixels, egui::TextureOptions::LINEAR));
+    }
+    icons
+}
+
+/// Items that are not sold (event rewards) have no price.
+fn price(cost: u32) -> String {
+    if cost == 0 { "—".to_owned() } else { cost.to_string() }
+}
+
+/// Lower case without accents, so "tunica" finds "Túnica".
+fn fold(s: &str) -> String {
+    s.chars()
+        .flat_map(char::to_lowercase)
+        .map(|c| match c {
+            'á' | 'à' | 'ä' | 'â' => 'a',
+            'é' | 'è' | 'ë' | 'ê' => 'e',
+            'í' | 'ì' | 'ï' | 'î' => 'i',
+            'ó' | 'ò' | 'ö' | 'ô' => 'o',
+            'ú' | 'ù' | 'ü' | 'û' => 'u',
+            'ñ' => 'n',
+            other => other,
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fold;
+
+    #[test]
+    fn fold_ignores_case_and_accents() {
+        assert_eq!(fold("Túnica Élfica"), "tunica elfica");
+        assert_eq!(fold("Piña"), "pina");
+    }
+}

@@ -1,0 +1,22 @@
+[package]
+name = "midway-helper"
+version = "0.1.0"
+edition = "2024"
+description = "Recipe helper for Dota 2's Midway of Madness event"
+
+[dependencies]
+# glow (OpenGL) is lighter than wgpu; no Linux backends needed.
+eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Same versions winit already uses, so they are compiled once.
+raw-window-handle = "0.6"
+windows-sys = { version = "0.52", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_System_Registry"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true

@@ -1,0 +1,60 @@
+# Data tools
+
+`extract_data.py` builds `data/items.json` and `data/icons/` from the Dota 2 install.
+Run it again after every Dota patch.
+
+## Sources
+
+- **Recipes and costs** come from the event's own scripts, read in place:
+  `game/dota_addons/dark_carnival/scripts/npc/npc_items_custom.txt` (plus its `#base` files).
+  Antiques carry `"IsAntique" "1"`.
+- **The mode's item pool** is `npc_items_levels_override.txt` in the same folder: it lists
+  every item the mode scales. An antique counts only if it is in this pool and has a recipe,
+  which gives the 27 the game's "build all antiques" achievement counts. The other items
+  flagged `IsAntique` are old neutral items with no recipe, plus Imp Claw (obsolete) and
+  Grove Bow (has a recipe but is outside the pool).
+- **Base items, names and icons** are packed in `game/dota/pak01_dir.vpk` and must be
+  extracted first, as below.
+- **The shop's tabs and categories** come from `scripts/shops.txt` in the same VPK, with
+  their names and the shop's own interface strings ("Buscar objetos", "Receta"…) from
+  `dota_{english,latam}.txt`. The gold coins and the magnifier are the shop's own images.
+
+## Extracting from the VPK
+
+Get `cli-windows-x64.zip` from the ValveResourceFormat releases on GitHub
+(https://github.com/ValveResourceFormat/ValveResourceFormat/releases) and unzip it.
+Then, from the project root:
+
+```bash
+S=path/to/Source2Viewer-CLI.exe
+V="C:/Program Files (x86)/Steam/steamapps/common/dota 2 beta/game/dota/pak01_dir.vpk"
+L=resource/localization
+"$S" -i "$V" -o build/extracted -q -f "scripts/npc/items.txt,scripts/shops.txt,$L/abilities_english.txt,$L/abilities_latam.txt,$L/items_english.txt,$L/items_latam.txt,$L/dark_carnival_game_mode_english.txt,$L/dark_carnival_game_mode_latam.txt,$L/dota_english.txt,$L/dota_latam.txt"
+"$S" -i "$V" -o build/extracted -q -d --threads 4 -f "panorama/images/items/"
+"$S" -i "$V" -o build/extracted -q -d -f "panorama/images/hud/reborn/gold_small_psd.vtex_c,panorama/images/control_icons/icon_search_png.vtex_c,panorama/images/control_icons/gear_png.vtex_c"
+py tools/extract_data.py
+```
+
+## Output: `data/items.json`
+
+Each item, keyed by its game id (`item_dc_trident`):
+
+| field | meaning |
+|---|---|
+| `name_en`, `name_es` | English and Latin American Spanish names |
+| `cost` | total price, from the parts and scrolls all the way down |
+| `listed_cost` | the `ItemCost` in the files; for six antiques it differs from `cost` |
+| `icon` | path under `data/`, or `null` (four Techies items have no icon in the game files) |
+| `antique` | one of the 27 craftable antiques |
+| `unreleased` | an event item with no image anywhere in the game files (Techies' four): not out yet |
+| `recipes` | each way to build it: `components`, `scroll_cost` (0 means it combines on its own), `build_cost` |
+| `used_in` | items this one is a part of |
+
+Besides the items, the file holds:
+
+- `shop`: the tabs in order (`basics`, `upgrades`, `antiques`), each with its categories
+  and their item ids in the game's order. Basics and Upgrades are Dota's own categories
+  limited to the mode's items; Dagon 2-5 sit after Dagon, and the few items Dota's shop does
+  not list go to "Others". The third tab, shown as "Event" ("Evento"), splits into the 21
+  final antiques, the 6 that are parts of other items, and the event's other items.
+- `ui`: interface strings from the game, in both languages.

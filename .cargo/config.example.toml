@@ -1,0 +1,14 @@
+# Only needed with the x86_64-pc-windows-gnu toolchain. With the default MSVC toolchain
+# (rustup's default on Windows, plus Visual Studio Build Tools) no config is needed.
+#
+# Copy this file to .cargo/config.toml and point both paths at your MinGW-w64.
+# The gcc that rustup's windows-gnu toolchain ships only links, and its dlltool has no
+# assembler, which is not enough for eframe's dependencies. A full MinGW-w64 such as
+# WinLibs (https://winlibs.com, msvcrt build, matching Rust's windows-gnu target) works.
+[target.x86_64-pc-windows-gnu]
+linker = "C:/path/to/mingw64/bin/gcc.exe"
+rustflags = [
+    "-C", "dlltool=C:/path/to/mingw64/bin/dlltool.exe",
+    # Take the C runtime from MinGW-w64 too, rather than mixing in rustup's copies.
+    "-C", "link-self-contained=no",
+]
