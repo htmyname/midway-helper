@@ -3,7 +3,7 @@
 //! style of Dota's item tooltip unfolds the whole recipe, down to the basic items; like
 //! Dota's guide panel, a « button opens and closes it.
 
-use std::collections::{HashMap, HashSet};
+use std::{collections::{HashMap, HashSet}, io, sync::Arc};
 
 use eframe::egui::{
     self, Align2, Color32, CornerRadius, FontId, Frame, Id, Painter, PointerButton, Pos2, Rect, Response,
@@ -13,6 +13,7 @@ use eframe::egui::{
 
 use crate::{
     data::{Category, Db, Hero, ICONS, Item, Tab, Text},
+    gsi,
     settings::{Lang, Layout, Settings, Side},
     style::{self, bold, regular, semibold, spaced},
 };
@@ -54,6 +55,7 @@ enum Action {
     ToggleRecipe,
     ShowUnreleased(bool),
     OnlyMyHero(bool),
+    InstallGsi,
     HideTitleBar(bool),
     ToggleOverlay,
     Zoom(f32),
@@ -72,8 +74,11 @@ pub struct ShopApp {
     overlay_key: Option<crate::keys::ShopKey>,
     overlay: Option<crate::overlay::Overlay>,
     overlay_failed: bool,
-    /// The hero being played (`npc_dota_hero_hoodwink`), when known.
-    hero: Option<String>,
+    tray: Option<crate::tray::Tray>,
+    manual_hero: Option<String>,
+    gsi: io::Result<gsi::Listener>,
+    gsi_config: io::Result<bool>,
+    game: Option<Arc<gsi::LiveGame>>,
     /// Put the cursor in the search box on the next frame.
     focus_search: bool,
     first_frame: bool,
@@ -117,7 +122,11 @@ impl ShopApp {
             shop_key,
             overlay: None,
             overlay_failed: false,
-            hero,
+            tray: None,
+            manual_hero: hero,
+            gsi: gsi::Listener::start(&cc.egui_ctx),
+            gsi_config: Ok(gsi::configured()),
+            game: None,
             focus_search: true,
             first_frame: true,
             shop_width: SHOP_WIDTH,
@@ -160,7 +169,8 @@ impl ShopApp {
     }
 
     fn my_hero(&self) -> Option<&Hero> {
-        self.hero.as_ref().and_then(|h| self.db.heroes.get(h))
+        let id = self.game.as_ref().map(|game| game.hero.as_str()).or(self.manual_hero.as_deref())?;
+        self.db.heroes.get(id)
     }
 
     fn visible_items<'a>(&self, ids: &'a [String]) -> Vec<&'a String> {
@@ -220,6 +230,10 @@ impl ShopApp {
             Action::Layout(layout) => self.settings.layout = layout,
             Action::ShowUnreleased(show) => self.settings.show_unreleased = show,
             Action::OnlyMyHero(only) => self.settings.only_my_hero = only,
+            Action::InstallGsi => {
+                self.gsi_config = gsi::install_config().map(|()| true);
+                return;
+            }
             Action::Zoom(zoom) => {
                 let zoom = clamp_zoom(zoom);
                 let (inner, full) = ctx.input(|i| {
@@ -298,7 +312,12 @@ impl ShopApp {
         // item's name written in it.
         self.paint_texture(painter, rect, "_empty", Color32::WHITE);
         // The largest size at which the name fits the slot without splitting a word.
-        let (name, width) = (self.name(id), rect.width() - 2.0);
+        let name = if let Some(item) = self.db.items.get(id) {
+            self.t(&item.name_es, &item.name_en).to_owned()
+        } else {
+            id.strip_prefix("item_").unwrap_or(id).replace('_', " ")
+        };
+        let width = rect.width() - 2.0;
         let fits = |size: f32| {
             let words_fit = name
                 .split_whitespace()
@@ -337,6 +356,7 @@ impl ShopApp {
     /// An item icon in a slot, like those of Dota's shop. Returns true when clicked.
     fn tile(&self, ui: &egui::Ui, rect: Rect, id: &str, salt: impl egui::AsIdSalt) -> bool {
         let response = ui.interact(rect, Id::unique(("tile", salt)), Sense::click());
+        response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, self.name(id)));
         let painter = ui.painter();
         self.paint_icon(painter, rect, id);
         let (width, color) = if self.selected.as_deref() == Some(id) {
@@ -414,6 +434,11 @@ impl ShopApp {
         let tabs = Rect::from_min_size(Pos2::new(full.min.x, top.max.y), Vec2::new(full.width(), 36.0));
         let tree = Rect::from_min_max(Pos2::new(full.min.x, full.max.y - (3.0 * cell.y + 70.0)), full.max);
         let hint = Rect::from_min_max(Pos2::new(full.min.x, tree.min.y - 34.0), Pos2::new(full.max.x, tree.min.y));
+        let inventory_height = if self.game.is_some() { 53.0 } else { 0.0 };
+        let inventory = Rect::from_min_max(
+            Pos2::new(full.min.x, hint.min.y - inventory_height),
+            Pos2::new(full.max.x, hint.min.y),
+        );
         let body = Rect::from_min_max(Pos2::new(full.min.x, tabs.max.y), hint.max);
         style::gradient(&painter, body, style::BODY_TOP, style::BODY_BOTTOM);
 
@@ -428,7 +453,7 @@ impl ShopApp {
 
         let grid = Rect::from_min_max(
             Pos2::new(body.min.x + margin, body.min.y + 12.0),
-            Pos2::new(body.max.x - margin, hint.min.y),
+            Pos2::new(body.max.x - margin, inventory.min.y),
         );
         let searching = !self.search.trim().is_empty();
         ui.scope_builder(UiBuilder::new().max_rect(grid), |ui| {
@@ -440,6 +465,9 @@ impl ShopApp {
                     action = self.items(ui, cell, col_w, col_gap, gap).or(action.take());
                 });
         });
+        if let Some(game) = &self.game {
+            action = self.inventory_row(ui, inventory, margin, game.items.as_deref()).or(action);
+        }
         self.key_hint(&painter, hint, margin);
         action = self.tree(ui, tree, cell).or(action);
 
@@ -551,7 +579,11 @@ impl ShopApp {
             } else {
                 painter.hline(c.x - 5.0..=c.x + 5.0, c.y, stroke);
             }
-            let tip = if closing { self.t("Cerrar", "Close") } else { self.t("Minimizar", "Minimize") };
+            let tip = if closing {
+                self.t("Cerrar a la bandeja", "Close to tray")
+            } else {
+                self.t("Minimizar", "Minimize")
+            };
             if response.on_hover_text(tip).clicked() {
                 let command = if closing { ViewportCommand::Close } else { ViewportCommand::Minimized(true) };
                 ui.ctx().send_viewport_cmd(command);
@@ -620,6 +652,9 @@ impl ShopApp {
                         }
                     }
                 });
+                if let Some(gsi_action) = self.gsi_controls(ui) {
+                    action = Some(gsi_action);
+                }
                 let mut show = self.settings.show_unreleased;
                 let label = self.t("Mostrar los que aún no salen", "Show the ones not out yet");
                 if ui.checkbox(&mut show, RichText::new(label).font(regular(15.0))).changed() {
@@ -688,6 +723,37 @@ impl ShopApp {
                 }
             });
         action
+    }
+
+    fn gsi_controls(&self, ui: &mut egui::Ui) -> Option<Action> {
+        if self.gsi.is_err() {
+            ui.label(self.t("No se pudo abrir el puerto local de GSI (47865).",
+                "Could not open the local GSI port (47865)."));
+        } else if self.game.is_some() {
+            if self.settings.only_my_hero && self.my_hero().is_none() {
+                ui.label(self.t("Este héroe no tiene una lista de objetos del evento.",
+                    "This hero has no event item pool."));
+            }
+            return None;
+        }
+        if matches!(self.gsi_config, Ok(true)) {
+            ui.label(self.t("Esperando a Dota con -gamestateintegration.",
+                "Waiting for Dota with -gamestateintegration."));
+            return None;
+        }
+        let button = ui.button(self.t("Instalar configuración de GSI", "Install GSI configuration"));
+        if let Err(err) = &self.gsi_config {
+            let message = match err.kind() {
+                io::ErrorKind::NotFound => self.t("No se encontró la instalación de Dota.",
+                    "Dota's installation could not be found."),
+                io::ErrorKind::AlreadyExists => self.t("Ya existe un archivo GSI de Midway Helper distinto.",
+                    "A different Midway Helper GSI configuration already exists."),
+                _ => self.t("No se pudo escribir la configuración de GSI.",
+                    "Could not write the GSI configuration."),
+            };
+            ui.label(message).on_hover_text(err.to_string());
+        }
+        button.clicked().then_some(Action::InstallGsi)
     }
 
     fn tabs(&self, ui: &egui::Ui, rect: Rect) -> Option<Action> {
@@ -827,6 +893,46 @@ impl ShopApp {
             let min = rect.min + Vec2::new((k % 8) as f32 * (cell.x + gap), (k / 8) as f32 * (cell.y + gap));
             if self.tile(ui, Rect::from_min_size(min, cell), id, ("found", k)) {
                 action = Some(Action::Select(id.clone()));
+            }
+        }
+        action
+    }
+
+    fn inventory_row(&self, ui: &egui::Ui, rect: Rect, margin: f32, items: Option<&[String]>) -> Option<Action> {
+        let painter = ui.painter();
+        let left = rect.min.x + margin;
+        painter.hline(rect.x_range(), rect.min.y, Stroke::new(1.0, style::BORDER_BASIC));
+        painter.text(Pos2::new(left, rect.min.y + 3.0), Align2::LEFT_TOP,
+            self.t("Inventario", "Inventory"), semibold(13.0), style::HEADER);
+        let items = match items {
+            Some(items) if !items.is_empty() => items,
+            other => {
+                let label = if other.is_some() {
+                    self.t("Vacío", "Empty")
+                } else {
+                    self.t("Dota aún no envía tus objetos", "Dota has not sent your items yet")
+                };
+                painter.text(Pos2::new(left, rect.min.y + 23.0), Align2::LEFT_TOP,
+                    label, regular(15.0), style::TEXT_DIM);
+                return None;
+            }
+        };
+        let gap = 4.0;
+        let room = rect.width() - 2.0 * margin;
+        let width = ((room + gap) / items.len() as f32 - gap).min(43.0);
+        let size = Vec2::new(width, width * ICON_RATIO);
+        let mut action = None;
+        for (index, id) in items.iter().enumerate() {
+            let pos = Pos2::new(left + index as f32 * (width + gap), rect.min.y + 19.0);
+            let slot = Rect::from_min_size(pos, size);
+            if self.db.items.contains_key(id) {
+                if self.tile(ui, slot, id, ("inventory", index)) {
+                    action = Some(Action::Select(id.clone()));
+                }
+            } else {
+                self.paint_icon(painter, slot, id);
+                let name = id.strip_prefix("item_").unwrap_or(id).replace('_', " ");
+                ui.interact(slot, Id::unique(("inventory-unknown", index)), Sense::hover()).on_hover_text(name);
             }
         }
         action
@@ -1259,6 +1365,24 @@ fn layout_icon(painter: &Painter, center: Pos2, layout: Layout, color: Color32) 
 }
 
 impl eframe::App for ShopApp {
+    fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        self.game = self.gsi.as_ref().ok().and_then(gsi::Listener::game);
+        if !ctx.input(|i| i.viewport().close_requested()) {
+            return;
+        }
+        if self.tray.is_none() {
+            self.tray = crate::tray::Tray::attach(frame, ctx, self.settings.lang);
+        }
+        if self.tray.as_ref().is_some_and(|tray| !tray.exiting() && tray.prepare_to_hide(self.settings.lang)) {
+            ctx.send_viewport_cmd(ViewportCommand::CancelClose);
+            ctx.send_viewport_cmd(ViewportCommand::Visible(false));
+            if let Some(overlay) = self.overlay.take() {
+                overlay.stop();
+                ctx.send_viewport_cmd(ViewportCommand::Decorations(!self.settings.hide_title_bar));
+            }
+        }
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         if std::mem::take(&mut self.first_frame) {
             style::dark_title_bar(frame);

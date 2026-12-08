@@ -15,8 +15,8 @@ separate window laid out like Dota's in-game shop, with the full recipe of every
 - **Recipe panel** next to the shop, styled after Dota's item tooltip: the recipe unfolded
   down to basic items, every way to build it, and what it goes into.
 - **My hero only:** each hero gets its own item pool in this mode. With this option the shop
-  only shows what your hero can get, plus the parts needed to build it. The pools are read
-  from the game files.
+  shows what your hero can get, plus the parts needed to build it. Game State Integration
+  detects your hero in Dota and shows your carried items under the shop grid.
 - **Spanish and English**, with Dota's official item names in each language.
 - Uses Dota's font (Radiance), loaded from your Dota install; it is not shipped with the app.
 - Shows your Dota shop key, read from your key bindings.
@@ -27,7 +27,8 @@ separate window laid out like Dota's in-game shop, with the full recipe of every
 |---|---|
 | « / » (left of the search box) | Hides or shows the recipe panel; the window shrinks to the shop alone |
 | Grid / columns | Switches between Dota's two shop layouts |
-| Gear | All items or my hero only, items not out yet, language, shop side, scale, title bar, and overlay mode |
+| Gear | All items or my hero only, GSI setup, items not out yet, language, shop side, scale, title bar, and overlay mode |
+| Close window | Hides Midway Helper in the Windows notification area, where **Exit** quits it |
 | Click an item | Shows its recipe |
 | Mouse back button | Goes back to the previous item |
 | Ctrl+F / Esc | Jump to the search box / clear the search |
@@ -38,6 +39,23 @@ panel's header to move the window, double-click there to maximize it, and drag i
 to resize it. Minimize and close move to the end of the top row.
 
 Settings are saved in `%APPDATA%\midway-helper\settings.json`.
+
+### Detect your hero and inventory
+
+1. In Midway Helper, open the gear menu and choose **Install GSI configuration**.
+2. In Steam, open **Dota 2 → Properties → General → Launch Options**, add
+   `-gamestateintegration`, and restart Dota.
+3. Enable **My hero only** in the gear menu. When Dota reports your hero, the filter
+   updates automatically. Click an inventory item to open its recipe if the shop has it.
+
+For a manual install, copy [the GSI configuration](tools/gamestate_integration_midway_helper.cfg)
+into `dota 2 beta/game/dota/cfg/gamestate_integration/`. The helper listens on
+`127.0.0.1:47865` and keeps the live hero and inventory in memory. The
+`--hero <name>` option supplies a fallback when there is no live hero.
+
+The helper keeps receiving updates in the tray. Click the Midway Helper icon to reopen
+the window, or right-click it and choose **Exit** to quit. Closing the window to the tray
+turns off overlay mode.
 
 ### Overlay mode
 
@@ -58,13 +76,9 @@ they don't seem to be out yet. They are hidden by default; the gear menu can sho
 
 The app runs in a separate window. It uses built-in event data, Dota's font, and your saved
 key bindings. In overlay mode, it checks which window is active and whether the shop key
-is pressed through Windows. It does not read the game's memory, inject anything into it,
-use the network, or change any Dota file.
-
-## Planned
-
-- Detect the hero you are playing and the items you have, through Dota's Game State
-  Integration. Until then, `--hero <name>` sets the hero for the "my hero only" filter.
+is pressed through Windows. GSI data comes from Dota through a local-only connection.
+The setup button creates a separate GSI configuration file. The helper does not read
+the game's memory or inject anything into it.
 
 ## Building
 
@@ -74,7 +88,7 @@ Visual Studio Build Tools) nothing else is required:
 ```bash
 cargo build --release        # target/release/midway-helper.exe, a single file
 cargo run --release -- --select item_dc_trident   # opens with an item shown
-cargo run --release -- --hero hoodwink            # sets the hero for "my hero only"
+cargo run --release -- --hero hoodwink            # fallback when GSI has no live hero
 cargo test --release
 ```
 

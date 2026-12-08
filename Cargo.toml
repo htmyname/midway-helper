@@ -1,6 +1,6 @@
 [package]
 name = "midway-helper"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 description = "Recipe viewer for Dota 2's Midway of Madness event"
 license = "GPL-3.0-or-later"
@@ -25,6 +25,7 @@ windows-sys = { version = "0.52", features = [
     "Win32_UI_TextServices",
     "Win32_UI_WindowsAndMessaging",
 ] }
+tiny_http = { version = "0.12", default-features = false }
 
 [profile.release]
 opt-level = 3

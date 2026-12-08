@@ -2,12 +2,14 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod data;
+mod gsi;
 mod keys;
 mod overlay;
 mod settings;
 mod shop;
 mod steam;
 mod style;
+mod tray;
 
 use eframe::egui::{self, Vec2};
 
@@ -17,7 +19,7 @@ fn main() -> eframe::Result {
     let shop_key = keys::dota_shop_key();
     // `--select item_dc_trident` opens with that item shown.
     let selected = std::env::args().skip_while(|a| a != "--select").nth(1);
-    // `--hero hoodwink` sets the hero being played, until the app reads it from the game.
+    // `--hero hoodwink` is a fallback when there is no live game.
     let hero = std::env::args()
         .skip_while(|a| a != "--hero")
         .nth(1)
