@@ -4,19 +4,31 @@ Recipe viewer for Midway of Madness, the Dark Carnival event mode in Dota 2. The
 no classic shop, so antiques never show what they are built from. This app does: it is a
 separate window laid out like Dota's in-game shop, with the full recipe of every item.
 
-![Midway Helper: recipe panel on the left, shop on the right](docs/screenshot.png)
+![Midway Helper: the recipe panel on the left, the shop with the event's antiques on the right](docs/screenshot.png)
+
+## Download
+
+Get `midway-helper-vX.Y.Z.exe` from the [latest release](https://github.com/htmyname/midway-helper/releases/latest)
+and run it: there is nothing to install. It needs Windows 10 or 11; Dota 2 is optional.
+Releases are not signed yet, so Windows SmartScreen may warn about them: choose
+**More info**, then **Run anyway**.
 
 ## Features
 
 - **A shop like Dota's:** search box, the Basics and Upgrades tabs with Dota's own
   categories (only the items that exist in the mode), and an **Event** tab in place of
-  Neutrals with the 27 antiques, the antiques that go into other antiques, and the event's
-  hero items. The recipe tree of the selected item sits under the grid, as in the game.
+  Neutrals with the 27 antiques and the antiques that go into other antiques. The recipe
+  tree of the selected item sits under the grid, as in the game.
 - **Recipe panel** next to the shop, styled after Dota's item tooltip: the recipe unfolded
   down to basic items, every way to build it, and what it goes into.
-- **My hero only:** each hero gets its own item pool in this mode. With this option the shop
-  shows what your hero can get, plus the parts needed to build it. Game State Integration
-  detects your hero in Dota.
+- **My hero only:** each hero gets its own item pool in this mode, and by default the shop
+  shows only what your hero can get, plus the parts needed to build it. Game State
+  Integration detects your hero in Dota; without a hero, the shop shows everything. The
+  gear menu switches to all items.
+- **Overlay over Dota:** your Dota shop key shows and hides the shop over the game, and a
+  click outside it hides it, as with Dota's shop. Or keep it as a normal window, on a
+  second screen for example.
+- **Works without Dota:** browse the shop and every recipe while Dota is closed.
 - **Spanish and English**, with Dota's official item names in each language.
 - Uses Dota's font (Radiance), loaded from your Dota install; it is not shipped with the app.
 - Shows your Dota shop key, read from your key bindings.
@@ -27,7 +39,7 @@ separate window laid out like Dota's in-game shop, with the full recipe of every
 |---|---|
 | « / » (left of the search box) | Hides or shows the recipe panel; the window shrinks to the shop alone |
 | Layout button | Toggles between the grid and columns |
-| Gear | All items or my hero only, items not out yet, language, shop side, scale, title bar, position lock, and overlay mode. Also on the connection screen |
+| Gear | All items or my hero only, unconfirmed event items, language, shop side, scale, title bar, position lock, and overlay mode. Also on the connection screen |
 | Close window | Hides Midway Helper in the Windows notification area, where **Exit** quits it |
 | Click an item | Shows its recipe |
 | Mouse back button | Goes back to the previous item |
@@ -52,6 +64,8 @@ Settings are saved in `%APPDATA%\midway-helper\settings.json`.
 The recipe panel starts collapsed by default.
 
 ### Detect your hero
+
+![The connection screen, with Browse the shop at the bottom](docs/connection.png)
 
 1. On the compact connection screen, choose **Install GSI configuration**. The screen shows
    whether Dota is open and whether its launch options include GSI.

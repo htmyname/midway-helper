@@ -325,7 +325,7 @@ impl ShopApp {
             Action::OnlyMyHero(only) => self.settings.only_my_hero = only,
             Action::Scale(scale) => {
                 self.settings.scale = clamp_scale(scale);
-                self.set_zoom(ctx, zoom_for(self.settings.scale, self.reference_px, self.native_ppp));
+                self.set_zoom(ctx, frame, zoom_for(self.settings.scale, self.reference_px, self.native_ppp));
             }
             Action::HideTitleBar(hide) => {
                 self.settings.hide_title_bar = hide;
@@ -369,20 +369,24 @@ impl ShopApp {
         }
         let width = self.shop_width + if self.settings.recipe_panel { self.recipe_width } else { 0.0 };
         let width_px = (width * ctx.pixels_per_point()).round() as i32;
-        window::resize_client(frame, width_px, None, self.settings.shop_side);
+        window::resize_client(frame, Some(width_px), None, self.settings.shop_side);
     }
 
     /// Changes the zoom and keeps the window's size in points, so it grows or shrinks
     /// with the interface.
-    fn set_zoom(&mut self, ctx: &egui::Context, zoom: f32) {
-        let (inner, full) = ctx.input(|i| {
+    fn set_zoom(&mut self, ctx: &egui::Context, frame: &eframe::Frame, zoom: f32) {
+        let full = ctx.input(|i| {
             let v = i.viewport();
-            (v.inner_rect, v.maximized.unwrap_or(false) || v.fullscreen.unwrap_or(false))
+            v.maximized.unwrap_or(false) || v.fullscreen.unwrap_or(false)
         });
+        // The size in points at the current zoom, from the window itself: egui's viewport
+        // info can still be in the units of an earlier zoom.
+        let size = window::client_size(frame)
+            .map(|(width, height)| Vec2::new(width as f32, height as f32) / ctx.pixels_per_point());
         ctx.set_zoom_factor(zoom);
         self.requested_height = None;
         if !full {
-            self.resize_to = inner.map(|r| r.size());
+            self.resize_to = size;
         }
     }
 
@@ -422,7 +426,7 @@ impl ShopApp {
 
     fn resize_window(&self, ctx: &egui::Context, frame: &eframe::Frame, size: Vec2) {
         let pixels = size * ctx.pixels_per_point();
-        window::resize_client(frame, pixels.x.round() as i32, Some(pixels.y.round() as i32),
+        window::resize_client(frame, Some(pixels.x.round() as i32), Some(pixels.y.round() as i32),
             self.settings.shop_side);
     }
 
@@ -469,21 +473,24 @@ impl ShopApp {
     /// Gives the window the shop's height: every tab without scrolling, up to the height of
     /// Dota's shop. Asked once per height, as Windows may keep a window inside its screen.
     fn fit_height(&mut self, ctx: &egui::Context, frame: &eframe::Frame) {
-        let (inner, full) = ctx.input(|i| {
+        let full = ctx.input(|i| {
             let v = i.viewport();
-            (v.inner_rect, v.maximized.unwrap_or(false) || v.fullscreen.unwrap_or(false))
+            v.maximized.unwrap_or(false) || v.fullscreen.unwrap_or(false)
         });
-        let Some(inner) = inner else { return };
+        // Measured on the window itself, and only the height changes: on the first frames
+        // egui's viewport info is still in the units of the zoom before the app set its own.
+        let Some((_, height_px)) = window::client_size(frame) else { return };
         let wanted = self.shop_height(ctx);
+        let wanted_px = (wanted * ctx.pixels_per_point()).round() as i32;
         if full
             || self.resize_to.is_some()
-            || (inner.height() - wanted).abs() <= 1.0
+            || (height_px - wanted_px).abs() <= 1
             || self.requested_height.is_some_and(|asked| (asked - wanted).abs() <= 1.0)
         {
             return;
         }
         self.requested_height = Some(wanted);
-        self.resize_window(ctx, frame, Vec2::new(inner.width(), wanted));
+        window::resize_client(frame, None, Some(wanted_px), self.settings.shop_side);
     }
 
     fn drag_window(&self, ui: &egui::Ui, response: &Response) {
@@ -1572,7 +1579,7 @@ impl eframe::App for ShopApp {
         self.native_ppp = ctx.input(|i| i.viewport().native_pixels_per_point).unwrap_or(self.native_ppp);
         let zoom = zoom_for(self.settings.scale, self.reference_px, self.native_ppp);
         if (zoom - ctx.zoom_factor()).abs() > 0.005 {
-            self.set_zoom(ctx, zoom);
+            self.set_zoom(ctx, frame, zoom);
         }
         if needs_setup != std::mem::replace(&mut self.setup_shown, needs_setup) {
             let size = if needs_setup {

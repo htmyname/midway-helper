@@ -231,7 +231,17 @@ unsafe extern "system" fn lock_proc(
     }
 }
 
-pub fn resize_client(frame: &eframe::Frame, width: i32, height: Option<i32>, side: Side) {
+/// The client area's size in pixels. Unlike egui's viewport info, it is never stale.
+pub fn client_size(frame: &eframe::Frame) -> Option<(i32, i32)> {
+    let window = hwnd(frame)?;
+    // SAFETY: GetClientRect writes to a caller-owned RECT.
+    let mut client: RECT = unsafe { mem::zeroed() };
+    (unsafe { GetClientRect(window, &mut client) } != 0).then_some((client.right, client.bottom))
+}
+
+/// Gives the client area `width` and `height` pixels, keeping the current value of either
+/// one that is None, and keeping the shop's side edge in place.
+pub fn resize_client(frame: &eframe::Frame, width: Option<i32>, height: Option<i32>, side: Side) {
     let Some(window) = hwnd(frame) else { return };
     let Some(bounds) = rect(window) else { return };
     // SAFETY: fetch the current client size, then resize and reposition our window
@@ -241,7 +251,7 @@ pub fn resize_client(frame: &eframe::Frame, width: i32, height: Option<i32>, sid
         if GetClientRect(window, &mut client) == 0 {
             return;
         }
-        let delta = width - (client.right - client.left);
+        let delta = width.map_or(0, |width| width - (client.right - client.left));
         let height_delta = height.map_or(0, |height| height - (client.bottom - client.top));
         let x = if side == Side::Right {
             bounds.left - delta

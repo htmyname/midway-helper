@@ -48,7 +48,8 @@ pub struct Settings {
     pub recipe_panel: bool,
     /// Show the event's items that are in its files but have not been seen in matches.
     pub show_unreleased: bool,
-    /// Show only what the hero being played can get, once that hero is known.
+    /// Show only what the hero being played can get, once that hero is known. Without a
+    /// hero, everything shows.
     pub only_my_hero: bool,
     /// Hide Windows' title bar; the shop's top row then moves and closes the window.
     pub hide_title_bar: bool,
@@ -71,7 +72,7 @@ impl Default for Settings {
             layout: Layout::Grid,
             recipe_panel: false,
             show_unreleased: false,
-            only_my_hero: false,
+            only_my_hero: true,
             hide_title_bar: false,
             lock_position: true,
             overlay_mode: true,
@@ -115,5 +116,12 @@ mod tests {
         assert!(!Settings::default().recipe_panel);
         assert!(!serde_json::from_str::<Settings>("{}").unwrap().recipe_panel);
         assert!(serde_json::from_str::<Settings>(r#"{"recipe_panel":true}"#).unwrap().recipe_panel);
+    }
+
+    #[test]
+    fn the_shop_shows_only_the_heros_items_by_default() {
+        assert!(Settings::default().only_my_hero);
+        assert!(serde_json::from_str::<Settings>("{}").unwrap().only_my_hero);
+        assert!(!serde_json::from_str::<Settings>(r#"{"only_my_hero":false}"#).unwrap().only_my_hero);
     }
 }
