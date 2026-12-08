@@ -1,0 +1,407 @@
+//! Shows the existing shop over Dota using the helper's own Win32 window.
+
+use std::{cell::Cell, io, path::Path};
+
+use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+use windows_sys::Win32::{
+    Foundation::{CloseHandle, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
+    Graphics::Gdi::ClientToScreen,
+    System::Threading::{
+        OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
+    },
+    UI::{
+        Input::KeyboardAndMouse::GetAsyncKeyState,
+        Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass},
+        WindowsAndMessaging::*,
+    },
+};
+
+use crate::{keys::ShopKey, settings::Side};
+
+const TIMER: usize = 1;
+const POLL_MS: u32 = 15;
+const OVERLAY_STYLE: i32 = (WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW) as i32;
+const STYLE_MASK: i32 = OVERLAY_STYLE | WS_EX_APPWINDOW as i32;
+const KEEP_GEOMETRY: u32 = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+
+pub struct Overlay(Box<NativeOverlay>);
+
+struct NativeOverlay {
+    window: Cell<HWND>,
+    key: ShopKey,
+    side: Cell<Side>,
+    state: Cell<State>,
+}
+
+#[derive(Clone, Copy)]
+struct Placement {
+    bounds: RECT,
+    style: i32,
+}
+
+#[derive(Clone, Copy, Default)]
+struct State {
+    foreground: HWND,
+    game: HWND,
+    key: i32,
+    down: bool,
+    shown: bool,
+    placement: Option<Placement>,
+}
+
+impl Overlay {
+    pub fn start(frame: &eframe::Frame, key: ShopKey, side: Side) -> io::Result<Self> {
+        let handle = frame.window_handle().map_err(io::Error::other)?;
+        let RawWindowHandle::Win32(handle) = handle.as_raw() else {
+            return Err(io::Error::other("The overlay requires a Win32 window"));
+        };
+        Self::attach(handle.hwnd.get(), key, side)
+    }
+
+    fn attach(window: HWND, key: ShopKey, side: Side) -> io::Result<Self> {
+        let overlay = Self(Box::new(NativeOverlay {
+            window: Cell::new(window),
+            key,
+            side: Cell::new(side),
+            state: Cell::new(State::default()),
+        }));
+        // SAFETY: this runs on the helper's UI thread. The box stays at the same address
+        // until the subclass is removed. The timer runs on that thread, even while hidden.
+        unsafe {
+            let data = (&raw const *overlay.0) as usize;
+            if SetWindowSubclass(window, Some(overlay_proc), TIMER, data) == 0
+                || SetTimer(window, TIMER, POLL_MS, None) == 0
+            {
+                return Err(io::Error::last_os_error());
+            }
+        }
+        Ok(overlay)
+    }
+
+    pub fn set_side(&self, side: Side) {
+        self.0.side.set(side);
+    }
+
+    pub fn stop(self) {
+        self.0.restore(self.0.state.get().placement);
+    }
+}
+
+impl Drop for Overlay {
+    fn drop(&mut self) {
+        let window = self.0.window.get();
+        if window != 0 {
+            // SAFETY: we own this subclass and timer and remove them before freeing their data.
+            unsafe {
+                KillTimer(window, TIMER);
+                RemoveWindowSubclass(window, Some(overlay_proc), TIMER);
+            }
+        }
+    }
+}
+
+unsafe extern "system" fn overlay_proc(
+    window: HWND,
+    message: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+    id: usize,
+    data: usize,
+) -> LRESULT {
+    // SAFETY: Overlay owns the box until this subclass is removed on the same UI thread.
+    let overlay = unsafe { &*(data as *const NativeOverlay) };
+    match message {
+        WM_TIMER if wparam == TIMER => {
+            overlay.poll();
+            return 0;
+        }
+        WM_MOUSEACTIVATE if overlay.state.get().placement.is_some() => {
+            return MA_NOACTIVATE as LRESULT;
+        }
+        WM_NCDESTROY => {
+            overlay.window.set(0);
+            // SAFETY: the helper window is still valid during this message.
+            unsafe {
+                KillTimer(window, TIMER);
+                RemoveWindowSubclass(window, Some(overlay_proc), id);
+            }
+        }
+        _ => {}
+    }
+    // SAFETY: continue normal processing for this window's message.
+    unsafe { DefSubclassProc(window, message, wparam, lparam) }
+}
+
+impl NativeOverlay {
+    fn poll(&self) {
+        let mut state = self.state.get();
+        // SAFETY: these queries only read Win32 window state.
+        let foreground = unsafe { GetForegroundWindow() };
+        if state.game != 0 && unsafe { IsWindow(state.game) } == 0 {
+            self.restore(state.placement);
+            state = State::default();
+        }
+
+        if foreground != state.foreground {
+            state.foreground = foreground;
+            state.key = 0;
+            if state.shown {
+                self.hide();
+                state.shown = false;
+            }
+            if let Some(thread) = dota_thread(foreground) {
+                if state.placement.is_none() {
+                    state.placement = window_rect(self.window.get()).map(|bounds| Placement {
+                        bounds,
+                        // SAFETY: the subclass is running on the helper's live window.
+                        style: unsafe { GetWindowLongW(self.window.get(), GWL_EXSTYLE) },
+                    });
+                    if state.placement.is_some() {
+                        self.hide();
+                    }
+                }
+                if state.placement.is_some() {
+                    state.game = foreground;
+                    state.key = self.key.virtual_key(thread);
+                    state.down = key_down(state.key);
+                }
+            }
+        } else if state.key != 0 && new_press(&mut state.down, key_down(state.key)) {
+            if state.shown {
+                self.hide();
+                state.shown = false;
+            } else {
+                state.shown = self.show(state.game);
+            }
+        }
+        self.state.set(state);
+    }
+
+    fn show(&self, game: HWND) -> bool {
+        let (Some(area), Some(panel)) = (client_bounds(game), window_rect(self.window.get()))
+        else {
+            return false;
+        };
+        let width = (panel.right - panel.left).min(area.right - area.left);
+        let height = (panel.bottom - panel.top).min(area.bottom - area.top);
+        let x = match self.side.get() {
+            Side::Left => area.left,
+            Side::Right => area.right - width,
+        };
+        let y = area.top + (area.bottom - area.top - height) / 2;
+        // SAFETY: only our live window changes. SWP_NOACTIVATE leaves Dota in the foreground.
+        unsafe {
+            let window = self.window.get();
+            let style = GetWindowLongW(window, GWL_EXSTYLE);
+            SetWindowLongW(window, GWL_EXSTYLE, (style & !STYLE_MASK) | OVERLAY_STYLE);
+            SetWindowPos(
+                window,
+                HWND_TOPMOST,
+                x,
+                y,
+                width,
+                height,
+                SWP_SHOWWINDOW | SWP_NOACTIVATE | SWP_FRAMECHANGED,
+            ) != 0
+        }
+    }
+
+    fn hide(&self) {
+        // SAFETY: hide only the helper, without changing the foreground window.
+        unsafe {
+            SetWindowPos(
+                self.window.get(),
+                HWND_NOTOPMOST,
+                0,
+                0,
+                0,
+                0,
+                KEEP_GEOMETRY | SWP_HIDEWINDOW,
+            );
+        }
+    }
+
+    fn restore(&self, placement: Option<Placement>) {
+        let window = self.window.get();
+        let Some(Placement { bounds, style }) = placement.filter(|_| window != 0) else {
+            return;
+        };
+        // SAFETY: the saved style and rectangle belong to this same window.
+        unsafe {
+            let current = GetWindowLongW(window, GWL_EXSTYLE);
+            SetWindowLongW(
+                window,
+                GWL_EXSTYLE,
+                (current & !STYLE_MASK) | (style & STYLE_MASK),
+            );
+            SetWindowPos(
+                window,
+                HWND_NOTOPMOST,
+                bounds.left,
+                bounds.top,
+                bounds.right - bounds.left,
+                bounds.bottom - bounds.top,
+                SWP_SHOWWINDOW | SWP_NOACTIVATE | SWP_FRAMECHANGED,
+            );
+        }
+    }
+}
+
+fn key_down(key: i32) -> bool {
+    // SAFETY: read only the current state of the configured key. The sign bit means down.
+    key != 0 && unsafe { GetAsyncKeyState(key) } < 0
+}
+
+fn new_press(previous: &mut bool, down: bool) -> bool {
+    !std::mem::replace(previous, down) && down
+}
+
+fn dota_thread(window: HWND) -> Option<u32> {
+    let mut process = 0;
+    // SAFETY: request only the executable's path and close the process handle after querying.
+    unsafe {
+        let thread = GetWindowThreadProcessId(window, &mut process);
+        if thread == 0 {
+            return None;
+        }
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, process);
+        if handle == 0 {
+            return None;
+        }
+        let mut path = [0; 1024];
+        let mut len = path.len() as u32;
+        let found = QueryFullProcessImageNameW(handle, 0, path.as_mut_ptr(), &mut len) != 0;
+        CloseHandle(handle);
+        if !found {
+            return None;
+        }
+        let path = String::from_utf16_lossy(&path[..len as usize]);
+        let name = Path::new(&path).file_name()?.to_str()?;
+        name.eq_ignore_ascii_case("dota2.exe").then_some(thread)
+    }
+}
+
+fn window_rect(window: HWND) -> Option<RECT> {
+    let mut bounds = RECT {
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+    };
+    // SAFETY: GetWindowRect writes to the provided RECT.
+    (unsafe { GetWindowRect(window, &mut bounds) } != 0).then_some(bounds)
+}
+
+fn client_bounds(window: HWND) -> Option<RECT> {
+    let mut bounds = RECT {
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+    };
+    let mut origin = POINT { x: 0, y: 0 };
+    // SAFETY: both output buffers are writable and contain the Win32 types required.
+    if unsafe {
+        GetClientRect(window, &mut bounds) == 0 || ClientToScreen(window, &mut origin) == 0
+    } || bounds.right <= 0
+        || bounds.bottom <= 0
+    {
+        return None;
+    }
+    Some(RECT {
+        left: origin.x,
+        top: origin.y,
+        right: origin.x + bounds.right,
+        bottom: origin.y + bounds.bottom,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::ptr::null;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::VK_F4;
+
+    #[test]
+    fn held_key_toggles_once_per_press() {
+        let mut previous = false;
+        assert!(new_press(&mut previous, true));
+        assert!(!new_press(&mut previous, true));
+        assert!(!new_press(&mut previous, false));
+        assert!(new_press(&mut previous, true));
+    }
+
+    struct TestWindow(HWND);
+
+    impl TestWindow {
+        fn offscreen(style: u32, width: i32, height: i32) -> Self {
+            // SAFETY: STATIC is a built-in window class. The fixture starts hidden.
+            let class: Vec<u16> = "STATIC\0".encode_utf16().collect();
+            let window = unsafe {
+                CreateWindowExW(
+                    style,
+                    class.as_ptr(),
+                    null(),
+                    WS_POPUP,
+                    -30000,
+                    -30000,
+                    width,
+                    height,
+                    0,
+                    0,
+                    0,
+                    null(),
+                )
+            };
+            assert_ne!(window, 0, "{}", io::Error::last_os_error());
+            Self(window)
+        }
+    }
+
+    impl Drop for TestWindow {
+        fn drop(&mut self) {
+            // SAFETY: each fixture destroys only its own window on the creating thread.
+            unsafe { DestroyWindow(self.0) };
+        }
+    }
+
+    #[test]
+    fn native_overlay_shows_and_accepts_clicks_without_activation() {
+        let game = TestWindow::offscreen(WS_EX_TOOLWINDOW, 1280, 720);
+        let window = TestWindow::offscreen(WS_EX_APPWINDOW, 640, 600);
+        let overlay = Overlay::attach(window.0, ShopKey::Virtual(VK_F4), Side::Right).unwrap();
+        overlay.0.state.set(State {
+            game: game.0,
+            placement: Some(Placement {
+                bounds: window_rect(window.0).unwrap(),
+                style: WS_EX_APPWINDOW as i32,
+            }),
+            ..State::default()
+        });
+
+        for _ in 0..2 {
+            assert!(overlay.0.show(game.0));
+            // SAFETY: inspect and message only the fixtures or query the current foreground HWND.
+            unsafe {
+                assert_ne!(IsWindowVisible(window.0), 0);
+                let style = GetWindowLongW(window.0, GWL_EXSTYLE) as u32;
+                assert_ne!(style & WS_EX_TOPMOST, 0);
+                assert_ne!(style & WS_EX_NOACTIVATE, 0);
+                assert_ne!(GetForegroundWindow(), window.0);
+                assert_eq!(
+                    SendMessageW(window.0, WM_MOUSEACTIVATE, 0, 0),
+                    MA_NOACTIVATE as LRESULT
+                );
+            }
+            overlay.0.hide();
+            assert_eq!(unsafe { IsWindowVisible(window.0) }, 0);
+        }
+
+        overlay.stop();
+        assert_ne!(unsafe { IsWindowVisible(window.0) }, 0);
+        assert_eq!(
+            unsafe { GetWindowLongW(window.0, GWL_EXSTYLE) } & STYLE_MASK,
+            WS_EX_APPWINDOW as i32
+        );
+    }
+}

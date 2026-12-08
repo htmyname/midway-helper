@@ -55,6 +55,7 @@ enum Action {
     ShowUnreleased(bool),
     OnlyMyHero(bool),
     HideTitleBar(bool),
+    ToggleOverlay,
     Zoom(f32),
 }
 
@@ -68,6 +69,9 @@ pub struct ShopApp {
     /// Which way to build the selected item is shown, when it has several.
     option: usize,
     shop_key: Option<String>,
+    overlay_key: Option<crate::keys::ShopKey>,
+    overlay: Option<crate::overlay::Overlay>,
+    overlay_failed: bool,
     /// The hero being played (`npc_dota_hero_hoodwink`), when known.
     hero: Option<String>,
     /// Put the cursor in the search box on the next frame.
@@ -109,7 +113,10 @@ impl ShopApp {
             selected,
             history: Vec::new(),
             option: 0,
+            overlay_key: shop_key.as_deref().and_then(crate::keys::ShopKey::parse),
             shop_key,
+            overlay: None,
+            overlay_failed: false,
             hero,
             focus_search: true,
             first_frame: true,
@@ -175,7 +182,7 @@ impl ShopApp {
         sorted
     }
 
-    fn apply(&mut self, ctx: &egui::Context, action: Action) {
+    fn apply(&mut self, ctx: &egui::Context, frame: &eframe::Frame, action: Action) {
         match action {
             Action::Select(id) => {
                 if self.selected.as_deref() == Some(id.as_str()) {
@@ -204,7 +211,12 @@ impl ShopApp {
                 self.settings.tab = id;
             }
             Action::Lang(lang) => self.settings.lang = lang,
-            Action::Side(side) => self.settings.shop_side = side,
+            Action::Side(side) => {
+                self.settings.shop_side = side;
+                if let Some(overlay) = &self.overlay {
+                    overlay.set_side(side);
+                }
+            }
             Action::Layout(layout) => self.settings.layout = layout,
             Action::ShowUnreleased(show) => self.settings.show_unreleased = show,
             Action::OnlyMyHero(only) => self.settings.only_my_hero = only,
@@ -223,6 +235,23 @@ impl ShopApp {
             Action::HideTitleBar(hide) => {
                 self.settings.hide_title_bar = hide;
                 ctx.send_viewport_cmd(ViewportCommand::Decorations(!hide));
+            }
+            Action::ToggleOverlay => {
+                if let Some(overlay) = self.overlay.take() {
+                    overlay.stop();
+                    ctx.send_viewport_cmd(ViewportCommand::Decorations(!self.settings.hide_title_bar));
+                } else if let Some(key) = self.overlay_key {
+                    match crate::overlay::Overlay::start(frame, key, self.settings.shop_side) {
+                        Ok(overlay) => {
+                            self.overlay = Some(overlay);
+                            self.overlay_failed = false;
+                            ctx.send_viewport_cmd(ViewportCommand::Maximized(false));
+                            ctx.send_viewport_cmd(ViewportCommand::Decorations(false));
+                        }
+                        Err(_) => self.overlay_failed = true,
+                    }
+                }
+                return;
             }
             Action::ToggleRecipe => {
                 self.settings.recipe_panel = !self.settings.recipe_panel;
@@ -388,7 +417,7 @@ impl ShopApp {
         let body = Rect::from_min_max(Pos2::new(full.min.x, tabs.max.y), hint.max);
         style::gradient(&painter, body, style::BODY_TOP, style::BODY_BOTTOM);
 
-        if self.settings.hide_title_bar {
+        if self.settings.hide_title_bar && self.overlay.is_none() {
             // Without Windows' title bar, the empty parts of the top row and the tab strip
             // move the window. The buttons on them are added later and take their clicks.
             let response = ui.interact(top.union(tabs), Id::unique("window_drag"), Sense::click_and_drag());
@@ -436,7 +465,13 @@ impl ShopApp {
         let shop_right = self.settings.shop_side == Side::Right;
         let toggle_size = Vec2::new(24.0, size);
         // Without Windows' title bar, minimize and close sit on the shop's outer edge.
-        let controls_w = if self.settings.hide_title_bar { 2.0 * WINDOW_BUTTON.x + 2.0 } else { 0.0 };
+        let controls_w = if self.overlay.is_some() {
+            WINDOW_BUTTON.x
+        } else if self.settings.hide_title_bar {
+            2.0 * WINDOW_BUTTON.x + 2.0
+        } else {
+            0.0
+        };
         let (toggle, left, right, controls_x) = if shop_right {
             let r = Rect::from_min_size(Pos2::new(rect.min.x + 8.0, y - size / 2.0), toggle_size);
             let controls_x = rect.max.x - 4.0 - controls_w;
@@ -448,7 +483,7 @@ impl ShopApp {
             let left = if controls_w > 0.0 { controls_x + controls_w + 10.0 } else { rect.min.x + 16.0 };
             (r, left, r.min.x - 10.0, controls_x)
         };
-        if self.settings.hide_title_bar {
+        if controls_w > 0.0 {
             self.window_buttons(ui, &painter, Pos2::new(controls_x, y - WINDOW_BUTTON.y / 2.0));
         }
         let gear = Rect::from_center_size(Pos2::new(right - size / 2.0, y), Vec2::splat(size));
@@ -496,9 +531,13 @@ impl ShopApp {
 
     /// Minimize and close, for when Windows' title bar is hidden.
     fn window_buttons(&self, ui: &egui::Ui, painter: &Painter, at: Pos2) {
-        let minimize = Rect::from_min_size(at, WINDOW_BUTTON);
-        let close = minimize.translate(Vec2::new(WINDOW_BUTTON.x + 2.0, 0.0));
-        for (r, closing) in [(minimize, false), (close, true)] {
+        let mut button = Rect::from_min_size(at, WINDOW_BUTTON);
+        for closing in [false, true] {
+            if !closing && self.overlay.is_some() {
+                continue;
+            }
+            let r = button;
+            button = button.translate(Vec2::new(WINDOW_BUTTON.x + 2.0, 0.0));
             let response = ui.interact(r, Id::unique(("window", closing)), Sense::click());
             if response.hovered() {
                 let fill = if closing { Color32::from_rgb(196, 43, 28) } else { style::BUTTON_HOVER };
@@ -625,8 +664,27 @@ impl ShopApp {
                 heading(ui, self.t("Ventana", "Window"));
                 let mut hide = self.settings.hide_title_bar;
                 let label = self.t("Ocultar la barra de título", "Hide the title bar");
-                if ui.checkbox(&mut hide, RichText::new(label).font(regular(15.0))).changed() {
+                let checkbox = egui::Checkbox::new(&mut hide, RichText::new(label).font(regular(15.0)));
+                if ui.add_enabled(self.overlay.is_none(), checkbox).changed() {
                     action = Some(Action::HideTitleBar(hide));
+                }
+                let mut overlay = self.overlay.is_some();
+                let label = self.t("Modo overlay", "Overlay mode");
+                let checkbox = egui::Checkbox::new(&mut overlay, RichText::new(label).font(regular(15.0)));
+                let tip = if self.overlay_key.is_some() {
+                    self.t("En Dota sin bordes, pulsa la tecla de tienda para mostrar u ocultar el panel.",
+                        "In borderless Dota, press your shop key to show or hide the panel.")
+                } else {
+                    self.t("Asigna en Dota una tecla de tienda compatible y vuelve a abrir Midway Helper.",
+                        "Set a supported shop key in Dota and reopen Midway Helper.")
+                };
+                if ui.add_enabled(self.overlay_key.is_some(), checkbox).on_disabled_hover_text(tip)
+                    .on_hover_text(tip).changed()
+                {
+                    action = Some(Action::ToggleOverlay);
+                }
+                if self.overlay_failed {
+                    ui.label(self.t("No se pudo activar el overlay.", "Could not start the overlay."));
                 }
             });
         action
@@ -921,9 +979,10 @@ impl ShopApp {
         let note = item.listed_cost > 0 && item.listed_cost != item.cost;
         let extra_line = note || item.unreleased;
         let text_h = name.size().y + 24.0 + if extra_line { 16.0 } else { 0.0 };
-        let sense = if self.settings.hide_title_bar { Sense::click_and_drag() } else { Sense::hover() };
+        let can_drag = self.settings.hide_title_bar && self.overlay.is_none();
+        let sense = if can_drag { Sense::click_and_drag() } else { Sense::hover() };
         let (rect, response) = ui.allocate_exact_size(Vec2::new(width, text_h.max(icon_size.y) + 28.0), sense);
-        if self.settings.hide_title_bar {
+        if can_drag {
             drag_window(ui, &response);
         }
         let painter = ui.painter();
@@ -1233,7 +1292,7 @@ impl eframe::App for ShopApp {
                 .show(ui, |ui| action = self.shop(ui));
         }
 
-        if self.settings.hide_title_bar {
+        if self.settings.hide_title_bar && self.overlay.is_none() {
             resize_edges(ui, window);
         }
 
@@ -1269,7 +1328,7 @@ impl eframe::App for ShopApp {
         }
         if let Some(a) = action {
             let ctx = ui.ctx().clone();
-            self.apply(&ctx, a);
+            self.apply(&ctx, frame, a);
         }
     }
 }

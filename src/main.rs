@@ -3,6 +3,7 @@
 
 mod data;
 mod keys;
+mod overlay;
 mod settings;
 mod shop;
 mod steam;

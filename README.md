@@ -27,7 +27,7 @@ separate window laid out like Dota's in-game shop, with the full recipe of every
 |---|---|
 | « / » (left of the search box) | Hides or shows the recipe panel; the window shrinks to the shop alone |
 | Grid / columns | Switches between Dota's two shop layouts |
-| Gear | All items or my hero only, items not out yet, language, which side the shop is on (right by default), scale, and hiding Windows' title bar |
+| Gear | All items or my hero only, items not out yet, language, shop side, scale, title bar, and overlay mode |
 | Click an item | Shows its recipe |
 | Mouse back button | Goes back to the previous item |
 | Ctrl+F / Esc | Jump to the search box / clear the search |
@@ -39,20 +39,30 @@ to resize it. Minimize and close move to the end of the top row.
 
 Settings are saved in `%APPDATA%\midway-helper\settings.json`.
 
+### Overlay mode
+
+Enable **Overlay mode** in the gear menu and switch to Dota in borderless window mode.
+Press your Dota shop key once to show Midway Helper and again to hide it. Dota keeps
+keyboard focus while you click recipes. Switching away from Dota hides the panel.
+To return to a normal window, open the gear menu while the overlay is visible and turn
+it off. Midway Helper starts in normal window mode each time.
+
+If the setting is disabled, bind the shop to a supported key such as the key under Esc
+or F4 in Dota, then restart Midway Helper.
+
 **Items not out yet:** four Techies items (Demolitionist's Boots, Cluster Bomb, Explosive
 Spring and Stasis Trap) are in the event files but have no image anywhere in the game, so
 they don't seem to be out yet. They are hidden by default; the gear menu can show them.
 
 ## Is it safe to use with Dota running?
 
-Yes. The app is a separate window that only reads files from disk: the event data (already
-built into the app), Dota's font and your key bindings file. It does not read the game's
-memory, inject anything into it, use the network, or change any Dota file.
+The app runs in a separate window. It uses built-in event data, Dota's font, and your saved
+key bindings. In overlay mode, it checks which window is active and whether the shop key
+is pressed through Windows. It does not read the game's memory, inject anything into it,
+use the network, or change any Dota file.
 
 ## Planned
 
-- Overlay mode: the shop key toggles the window over the game (press to show, press again
-  to hide).
 - Detect the hero you are playing and the items you have, through Dota's Game State
   Integration. Until then, `--hero <name>` sets the hero for the "my hero only" filter.
 

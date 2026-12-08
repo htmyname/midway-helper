@@ -1,6 +1,6 @@
 [package]
 name = "midway-helper"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 description = "Recipe viewer for Dota 2's Midway of Madness event"
 license = "GPL-3.0-or-later"
@@ -14,7 +14,17 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # Same versions winit already uses, so they are compiled once.
 raw-window-handle = "0.6"
-windows-sys = { version = "0.52", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_System_Registry"] }
+windows-sys = { version = "0.52", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_TextServices",
+    "Win32_UI_WindowsAndMessaging",
+] }
 
 [profile.release]
 opt-level = 3
