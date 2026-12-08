@@ -12,7 +12,7 @@ use eframe::egui::{
 };
 
 use crate::{
-    data::{Category, Db, ICONS, Item, Tab, Text},
+    data::{Category, Db, Hero, ICONS, Item, Tab, Text},
     settings::{Lang, Layout, Settings, Side},
     style::{self, bold, regular, semibold, spaced},
 };
@@ -42,6 +42,7 @@ enum Action {
     Layout(Layout),
     ToggleRecipe,
     ShowUnreleased(bool),
+    OnlyMyHero(bool),
 }
 
 pub struct ShopApp {
@@ -54,6 +55,8 @@ pub struct ShopApp {
     /// Which way to build the selected item is shown, when it has several.
     option: usize,
     shop_key: Option<String>,
+    /// The hero being played (`npc_dota_hero_hoodwink`), when known.
+    hero: Option<String>,
     /// Put the cursor in the search box on the next frame.
     focus_search: bool,
     first_frame: bool,
@@ -70,12 +73,14 @@ impl ShopApp {
         mut settings: Settings,
         shop_key: Option<String>,
         selected: Option<String>,
+        hero: Option<String>,
     ) -> Self {
         style::install(&cc.egui_ctx);
         if !db.shop.iter().any(|t| t.id == settings.tab) {
             settings.tab = Settings::default().tab;
         }
         let selected = selected.filter(|id| db.items.contains_key(id));
+        let hero = hero.filter(|h| db.heroes.contains_key(h));
         Self {
             icons: load_icons(&cc.egui_ctx),
             db,
@@ -85,6 +90,7 @@ impl ShopApp {
             history: Vec::new(),
             option: 0,
             shop_key,
+            hero,
             focus_search: true,
             first_frame: true,
             shop_width: SHOP_WIDTH,
@@ -117,9 +123,16 @@ impl ShopApp {
         fold(&item.name_es).contains(query) || fold(&item.name_en).contains(query)
     }
 
-    /// Items not out yet are left out unless the player asked to see them.
+    /// Items not out yet are left out unless the player asked to see them, and so is
+    /// what the hero being played cannot get, when the player asked for that.
     fn visible(&self, id: &str) -> bool {
-        self.settings.show_unreleased || self.db.items.get(id).is_some_and(|i| !i.unreleased)
+        let Some(item) = self.db.items.get(id) else { return false };
+        (self.settings.show_unreleased || !item.unreleased)
+            && (!self.settings.only_my_hero || self.my_hero().is_none_or(|h| h.items.contains(id)))
+    }
+
+    fn my_hero(&self) -> Option<&Hero> {
+        self.hero.as_ref().and_then(|h| self.db.heroes.get(h))
     }
 
     fn visible_items<'a>(&self, ids: &'a [String]) -> Vec<&'a String> {
@@ -173,6 +186,7 @@ impl ShopApp {
             Action::Side(side) => self.settings.shop_side = side,
             Action::Layout(layout) => self.settings.layout = layout,
             Action::ShowUnreleased(show) => self.settings.show_unreleased = show,
+            Action::OnlyMyHero(only) => self.settings.only_my_hero = only,
             Action::ToggleRecipe => {
                 self.settings.recipe_panel = !self.settings.recipe_panel;
                 self.resize_for_recipe(ctx);
@@ -462,7 +476,7 @@ impl ShopApp {
         }
     }
 
-    /// The menu under the gear: items not out yet, language and the shop's side.
+    /// The menu under the gear: which items to show, language and the shop's side.
     fn settings_menu(&self, gear: &Response) -> Option<Action> {
         let mut action = None;
         egui::Popup::from_toggle_button_response(gear)
@@ -477,22 +491,23 @@ impl ShopApp {
                 };
 
                 heading(ui, self.t("Objetos", "Items"));
+                ui.horizontal(|ui| {
+                    let mine = match self.my_hero() {
+                        Some(hero) => format!("{} ({})", self.t("Solo mi héroe", "My hero only"), self.tr(&hero.name)),
+                        None => self.t("Solo mi héroe", "My hero only").to_owned(),
+                    };
+                    for (only, name) in [(false, self.t("Todos", "All").to_owned()), (true, mine)] {
+                        let text = RichText::new(name).font(regular(15.0));
+                        if ui.selectable_label(self.settings.only_my_hero == only, text).clicked() {
+                            action = Some(Action::OnlyMyHero(only));
+                        }
+                    }
+                });
                 let mut show = self.settings.show_unreleased;
                 let label = self.t("Mostrar los que aún no salen", "Show the ones not out yet");
                 if ui.checkbox(&mut show, RichText::new(label).font(regular(15.0))).changed() {
                     action = Some(Action::ShowUnreleased(show));
                 }
-                let count = self.db.items.values().filter(|i| i.unreleased).count();
-                let note = match self.settings.lang {
-                    Lang::Es => format!(
-                        "{count} objetos del evento están en los archivos del juego pero sin imagen, \
-                         así que todavía no salieron."
-                    ),
-                    Lang::En => format!(
-                        "{count} event items are in the game files but have no image, so they are not out yet."
-                    ),
-                };
-                ui.add(egui::Label::new(RichText::new(note).font(regular(13.0)).color(style::TEXT_DIM)).wrap());
                 ui.separator();
 
                 heading(ui, self.t("Idioma", "Language"));

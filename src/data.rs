@@ -1,6 +1,6 @@
 //! Item and recipe data, built by tools/extract_data.py and embedded at compile time.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use serde::Deserialize;
 
@@ -54,6 +54,15 @@ pub struct Tab {
     pub categories: Vec<Category>,
 }
 
+/// A hero of the event and the items it can get: its pool from the game files, its own
+/// hero items, and every part needed to build them.
+#[derive(Deserialize)]
+pub struct Hero {
+    #[serde(flatten)]
+    pub name: Text,
+    pub items: HashSet<String>,
+}
+
 #[derive(Deserialize)]
 pub struct Db {
     pub items: HashMap<String, Item>,
@@ -61,10 +70,34 @@ pub struct Db {
     /// Interface strings from the game: "search", "search_results", "no_results",
     /// "recipe", "antique".
     pub ui: HashMap<String, Text>,
+    /// Keyed by the game's hero name, such as `npc_dota_hero_hoodwink`.
+    #[serde(default)]
+    pub heroes: HashMap<String, Hero>,
 }
 
 impl Db {
     pub fn load() -> Self {
         serde_json::from_str(ITEMS_JSON).expect("embedded items.json is valid")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Db;
+
+    #[test]
+    fn heroes_get_their_own_items_and_every_part() {
+        let db = Db::load();
+        assert_eq!(db.heroes.len(), 29);
+        let hoodwink = &db.heroes["npc_dota_hero_hoodwink"];
+        assert!(hoodwink.items.contains("item_dc_bandits_arbalest"));
+        assert!(!hoodwink.items.contains("item_dc_cluster_bomb"), "a Techies item");
+        for hero in db.heroes.values() {
+            for id in &hero.items {
+                for part in db.items[id].recipes.iter().flat_map(|r| &r.components) {
+                    assert!(hero.items.contains(part), "{} gets {id} but not its part {part}", hero.name.name_en);
+                }
+            }
+        }
     }
 }

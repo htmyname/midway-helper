@@ -39,6 +39,8 @@ pub struct Settings {
     pub recipe_panel: bool,
     /// Show the items that are in the game files but not out yet.
     pub show_unreleased: bool,
+    /// Show only what the hero being played can get, once that hero is known.
+    pub only_my_hero: bool,
 }
 
 impl Default for Settings {
@@ -50,6 +52,7 @@ impl Default for Settings {
             layout: Layout::Grid,
             recipe_panel: true,
             show_unreleased: false,
+            only_my_hero: false,
         }
     }
 }

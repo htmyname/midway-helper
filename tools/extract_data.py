@@ -8,6 +8,7 @@ Before running, extract these from game/dota/pak01_dir.vpk into build/extracted
 with Source2Viewer-CLI (see tools/README.md):
   scripts/npc/items.txt
   scripts/shops.txt
+  scripts/dark_carnival_game_mode_item_pool.vdata_c   (decompiled, with -d)
   resource/localization/{abilities,items,dark_carnival_game_mode,dota}_{english,latam}.txt
   panorama/images/items/   (decompiled to PNG, with -d)
   panorama/images/hud/reborn/gold_small_psd.vtex_c          (with -d)
@@ -179,6 +180,86 @@ def build_shop(out_items, cats, text):
     return tabs
 
 
+def hero_pools(path):
+    """Each hero's item pool in the event: the Dota items and the antiques the mode
+    offers that hero. Read from scripts/dark_carnival_game_mode_item_pool.vdata, a KV3
+    file; its souvenir lists are left out, as souvenirs are not shop items."""
+    text = path.read_text(encoding="utf-8")
+    pools = {}
+    for block in re.split(r"m_sHeroName\s*=\s*", text)[1:]:
+        hero = re.match(r'"([^"]+)"', block).group(1)
+        names = set()
+        for m in re.finditer(r"\b(?:m_Items|m_Antiques)\s*=\s*\{\s*m_vecItemNames\s*=\s*\[(.*?)\]", block, re.S):
+            names.update(re.findall(r'"([^"]+)"', m.group(1)))
+        pools[hero] = names
+    return pools
+
+
+def hero_items(items, event, recipes, used_in, out_items, heroes, tokens_en):
+    """The event's hero items, which are in no pool: each one builds on a "tome", an
+    item tied to one of a hero's abilities (DarkCarnivalTomeLinkedAbility).
+
+    An item is that hero's when it takes the tome as a part, carries all of the tome's
+    values, or its tooltip names the tome's ability or the hero. Items built from a hero
+    item belong to that hero too. Returns {item id: {hero ids}}.
+    """
+
+    def hero_of(ability):
+        found = [h for h in heroes if ability.startswith(h.removeprefix("npc_dota_hero_") + "_")]
+        return max(found, key=len) if found else None
+
+    def ability_name(ability):
+        return tokens_en.get(f"dota_tooltip_ability_{ability}") or tokens_en.get(
+            f"dota_tooltip_ability_{ability.removesuffix('_dc')}"
+        )
+
+    def values(item):
+        v = item.get("AbilityValues")
+        return set(v) if isinstance(v, dict) else set()
+
+    def names(text, phrase):
+        return bool(phrase) and re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", text) is not None
+
+    tomes = {}
+    for tome_id, tome in items.items():
+        hero = hero_of(tome.get("DarkCarnivalTomeLinkedAbility", ""))
+        if tome.get("DarkCarnivalTome") == "1" and hero:
+            tomes[tome_id] = (hero, ability_name(tome["DarkCarnivalTomeLinkedAbility"]), values(tome))
+
+    owners = {}
+    for item_id in out_items:
+        if item_id not in event:
+            continue
+        item = items[item_id]
+        tooltip = " ".join(
+            tokens_en.get(f"dota_tooltip_ability_{item_id}_{part}", "")
+            for part in ("description", "note0", "note1", "note2", "note3")
+        )
+        parts = {c for alt in recipes.get(item_id, []) for c in alt["components"]}
+        found = set()
+        for tome_id, (hero, ability, tome_values) in tomes.items():
+            if (
+                item_id == tome_id
+                or tome_id in parts
+                or (tome_values and tome_values <= values(item))
+                or names(tooltip, ability)
+            ):
+                found.add(hero)
+        found.update(h for h in heroes if names(tooltip, tokens_en.get(f"{h}:n")))
+        if found:
+            owners[item_id] = found
+
+    # What is built from a hero item is that hero's as well.
+    stack = list(owners)
+    while stack:
+        item_id = stack.pop()
+        for parent in used_in.get(item_id, ()):
+            if parent in out_items and not owners[item_id] <= owners.get(parent, set()):
+                owners.setdefault(parent, set()).update(owners[item_id])
+                stack.append(parent)
+    return owners
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dota", type=Path, default=DEFAULT_DOTA)
@@ -315,6 +396,32 @@ def main():
             "used_in": sorted(used_in.get(item_id, [])),
         }
 
+    # What each hero can get: its pool, its own hero items, the event's finished items
+    # that no pool names, and every part needed to build those. Parts that no pool
+    # names (the antiques that go into other antiques) come only with what needs them.
+    hero_list = kv.load(event_npc / "herolist.txt")["CustomHeroList"]
+    pools = hero_pools(EXTRACTED / "scripts" / "dark_carnival_game_mode_item_pool.vdata")
+    owners = hero_items(items, event, recipes, used_in, out_items, list(hero_list), names_en)
+    pooled = set().union(*pools.values())
+    shared = {
+        i
+        for i in out_items
+        if i in event and i not in pooled and i not in owners and not out_items[i]["used_in"]
+    }
+    heroes = {}
+    for hero in sorted(hero_list):
+        roots = (pools.get(hero, set()) | {i for i, h in owners.items() if hero in h} | shared) & set(out_items)
+        allowed, stack = set(roots), list(roots)
+        while stack:
+            for alt in recipes.get(stack.pop(), []):
+                for c in alt["components"]:
+                    if c in out_items and c not in allowed:
+                        allowed.add(c)
+                        stack.append(c)
+        name_en = GENDER_MARK.sub("", names_en.get(f"{hero}:n", hero))
+        name_es = GENDER_MARK.sub("", names_es.get(f"{hero}:n", name_en))
+        heroes[hero] = {"name_en": name_en, "name_es": name_es, "items": sorted(allowed)}
+
     ui = {
         key: text(token, fallback)
         for key, token, fallback in (
@@ -329,6 +436,7 @@ def main():
         "source": "Dota 2 game files (dark_carnival addon + pak01)",
         "ui": ui,
         "shop": build_shop(out_items, shop_categories(EXTRACTED / "scripts" / "shops.txt"), text),
+        "heroes": heroes,
         "items": out_items,
     }
     (OUT / "items.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -341,6 +449,10 @@ def main():
         cats = ", ".join(f"{c['name_en']} {len(c['items'])}" for c in tab["categories"])
         print(f"tab {tab['name_en']}: {cats}")
     print("ui:", {k: v["name_es"] for k, v in ui.items()})
+    print("hero items:", {i: sorted(h.removeprefix("npc_dota_hero_") for h in hs) for i, hs in sorted(owners.items())})
+    print("event items in no pool, shown to every hero:", sorted(shared))
+    print("pool items not in the data:", sorted(pooled - set(out_items)))
+    print("heroes:", {h.removeprefix("npc_dota_hero_"): len(v["items"]) for h, v in heroes.items()})
 
 
 if __name__ == "__main__":

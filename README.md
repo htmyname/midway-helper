@@ -1,81 +1,86 @@
 # Midway Helper
 
-Ayudante de recetas para **Midway of Madness** (la Calle de la Locura), el evento Dark
-Carnival de Dota 2. El evento no tiene la tienda clásica, así que las antigüedades nunca
-muestran cómo se arman. Esta app sí: es una ventana aparte, dibujada como la tienda de Dota,
-con la receta completa de cada objeto.
+Recipe viewer for Midway of Madness, the Dark Carnival event mode in Dota 2. The mode has
+no classic shop, so antiques never show what they are built from. This app does: it is a
+separate window laid out like Dota's in-game shop, with the full recipe of every item.
 
-![Midway Helper: panel de receta a la izquierda, tienda a la derecha](docs/screenshot.png)
+![Midway Helper: recipe panel on the left, shop on the right](docs/screenshot.png)
 
-Hecha en Rust (egui), sin Electron: un solo `.exe` de pocos MB que casi no usa memoria.
+Written in Rust with egui. No Electron: a single `.exe` of a few MB that uses very little
+memory.
 
-## Qué hace
+## Features
 
-- **Tienda como la de Dota:** buscador, las pestañas Básicos y Mejoras con las categorías
-  de Dota (solo los objetos que existen en el modo) y una pestaña **Evento** en lugar de
-  Neutrales, con las 27 antigüedades, las que son parte de otras y los objetos de héroe del
-  evento. Abajo, el árbol de receta del objeto elegido, como en el juego.
-- **Panel de receta** al lado de la tienda, con el estilo del tooltip de Dota: la receta
-  desplegada hasta los objetos básicos, cada forma de armarlo y en qué se usa.
-- **Español e inglés**, con los nombres oficiales de Dota en cada idioma.
-- Usa la fuente de Dota (Radiance), leída de tu instalación; no viene con la app.
-- Muestra tu tecla de tienda de Dota, leída de tu configuración de teclas.
+- **A shop like Dota's:** search box, the Basics and Upgrades tabs with Dota's own
+  categories (only the items that exist in the mode), and an **Event** tab in place of
+  Neutrals with the 27 antiques, the antiques that go into other antiques, and the event's
+  hero items. The recipe tree of the selected item sits under the grid, as in the game.
+- **Recipe panel** next to the shop, styled after Dota's item tooltip: the recipe unfolded
+  down to basic items, every way to build it, and what it goes into.
+- **My hero only:** each hero gets its own item pool in this mode. With this option the shop
+  only shows what your hero can get, plus the parts needed to build it. The pools are read
+  from the game files.
+- **Spanish and English**, with Dota's official item names in each language.
+- Uses Dota's font (Radiance), loaded from your Dota install; it is not shipped with the app.
+- Shows your Dota shop key, read from your key bindings.
 
-## Controles
+## Controls
 
-| Botón | Qué hace |
+| Control | What it does |
 |---|---|
-| « / » (a la izquierda del buscador) | Oculta o muestra el panel de receta; la ventana se achica a solo la tienda |
-| Cuadrícula / columnas | Cambia entre las dos vistas de la tienda de Dota |
-| Engranaje | Idioma, lado de la tienda (derecha por defecto) y mostrar los objetos que aún no salen |
-| Clic en un objeto | Muestra su receta |
-| Botón "atrás" del ratón | Vuelve al objeto anterior |
-| Ctrl+F / Esc | Ir al buscador / borrar la búsqueda |
+| « / » (left of the search box) | Hides or shows the recipe panel; the window shrinks to the shop alone |
+| Grid / columns | Switches between Dota's two shop layouts |
+| Gear | All items or my hero only, items not out yet, language, and which side the shop is on (right by default) |
+| Click an item | Shows its recipe |
+| Mouse back button | Goes back to the previous item |
+| Ctrl+F / Esc | Jump to the search box / clear the search |
 
-Los ajustes se guardan en `%APPDATA%\midway-helper\settings.json`.
+Settings are saved in `%APPDATA%\midway-helper\settings.json`.
 
-**Objetos que aún no salen:** cuatro objetos de Techies (Botas de Demolición, Bomba de
-racimo, Muelle Explosivo y Trampa Estática) están en los archivos del evento pero sin imagen
-en ningún lado del juego, así que parecen no haber salido todavía. Vienen ocultos; el
-engranaje permite mostrarlos.
+**Items not out yet:** four Techies items (Demolitionist's Boots, Cluster Bomb, Explosive
+Spring and Stasis Trap) are in the event files but have no image anywhere in the game, so
+they don't seem to be out yet. They are hidden by default; the gear menu can show them.
 
-## ¿Es seguro usarla con Dota abierto?
+## Is it safe to use with Dota running?
 
-Sí. La app es una ventana aparte que solo **lee archivos** del disco: los datos del
-evento (ya incluidos en la app), la fuente de Dota y tu archivo de teclas. No lee la memoria
-del juego, no inyecta nada en él, no toca la red ni modifica ningún archivo de Dota.
+Yes. The app is a separate window that only reads files from disk: the event data (already
+built into the app), Dota's font and your key bindings file. It does not read the game's
+memory, inject anything into it, use the network, or change any Dota file.
 
-## Planeado
+## Planned
 
-- Modo overlay: aparece solo mientras mantienes apretada la tecla de la tienda.
-- Recetas de los objetos que tienes en la partida (Game State Integration de Dota).
-- Filtrar por el héroe que estás jugando.
+- Overlay mode: the shop key toggles the window over the game (press to show, press again
+  to hide).
+- Detect the hero you are playing and the items you have, through Dota's Game State
+  Integration. Until then, `--hero <name>` sets the hero for the "my hero only" filter.
 
-## Compilar
+## Building
 
-Necesitas [Rust](https://rustup.rs). Con el toolchain por defecto de Windows (MSVC, que pide
-Visual Studio Build Tools) no hace falta nada más:
+You need [Rust](https://rustup.rs). With the default Windows toolchain (MSVC, which needs the
+Visual Studio Build Tools) nothing else is required:
 
 ```bash
-cargo build --release        # target/release/midway-helper.exe, un solo archivo
-cargo run --release -- --select item_dc_trident   # abre mostrando un objeto
+cargo build --release        # target/release/midway-helper.exe, a single file
+cargo run --release -- --select item_dc_trident   # opens with an item shown
+cargo run --release -- --hero hoodwink            # sets the hero for "my hero only"
 cargo test --release
 ```
 
-Con el toolchain `x86_64-pc-windows-gnu` hace falta un MinGW-w64 completo (por ejemplo
-WinLibs): copia `.cargo/config.example.toml` a `.cargo/config.toml` y pon tus rutas.
+With the `x86_64-pc-windows-gnu` toolchain you need a full MinGW-w64 (WinLibs, for
+example): copy `.cargo/config.example.toml` to `.cargo/config.toml` and set your paths.
 
-## Datos del juego
+## Game data
 
-Los objetos, recetas, nombres e iconos de `data/` se generan desde los archivos de Dota 2
-con `tools/extract_data.py`. Después de un parche de Dota se vuelve a correr para
-actualizarlos (por ejemplo, cuando salgan las imágenes de los objetos de Techies). Los pasos
-están en [tools/README.md](tools/README.md).
+The items, recipes, hero pools, names and icons in `data/` are generated from the Dota 2
+game files by `tools/extract_data.py`. Run it again after a Dota patch to update them (for
+example, once the Techies items get their images). The steps are in
+[tools/README.md](tools/README.md).
 
-## Licencia
+## License
 
-El código está bajo la licencia GNU GPL v3.0 o posterior, ver [LICENSE](LICENSE).
+The code is licensed under the GNU General Public License v3.0 or later; see
+[LICENSE](LICENSE).
 
-Dota 2, Midway of Madness, los nombres de los objetos y sus imágenes son propiedad de Valve
-Corporation y no están cubiertos por esa licencia. Este es un proyecto de fans, sin relación
-con Valve ni respaldado por ella.
+Dota 2, Midway of Madness, item names and item images are the property of Valve
+Corporation and are not covered by that license. This is a fan project, not affiliated
+with or endorsed by Valve.

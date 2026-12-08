@@ -16,6 +16,11 @@ fn main() -> eframe::Result {
     let shop_key = keys::dota_shop_key();
     // `--select item_dc_trident` opens with that item shown.
     let selected = std::env::args().skip_while(|a| a != "--select").nth(1);
+    // `--hero hoodwink` sets the hero being played, until the app reads it from the game.
+    let hero = std::env::args()
+        .skip_while(|a| a != "--hero")
+        .nth(1)
+        .map(|h| if h.starts_with("npc_dota_hero_") { h } else { format!("npc_dota_hero_{h}") });
 
     let recipe = if settings.recipe_panel { shop::RECIPE_WIDTH } else { 0.0 };
     let options = eframe::NativeOptions {
@@ -28,6 +33,6 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "Midway Helper",
         options,
-        Box::new(move |cc| Ok(Box::new(shop::ShopApp::new(cc, db, settings, shop_key, selected)))),
+        Box::new(move |cc| Ok(Box::new(shop::ShopApp::new(cc, db, settings, shop_key, selected, hero)))),
     )
 }

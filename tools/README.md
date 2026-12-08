@@ -13,6 +13,12 @@ Run it again after every Dota patch.
   which gives the 27 the game's "build all antiques" achievement counts. The other items
   flagged `IsAntique` are old neutral items with no recipe, plus Imp Claw (obsolete) and
   Grove Bow (has a recipe but is outside the pool).
+- **Each hero's item pool** is `scripts/dark_carnival_game_mode_item_pool.vdata_c` in the
+  base VPK: per hero, the Dota items and the antiques the mode offers it. The event's hero
+  items (Bandit's Arbalest and the like) are in no pool; each builds on a "tome" tied to one
+  of a hero's abilities (`DarkCarnivalTomeLinkedAbility` in the event's item scripts), and is
+  given to that hero when it takes the tome as a part, carries all of the tome's values, or
+  its tooltip names the tome's ability or the hero.
 - **Base items, names and icons** are packed in `game/dota/pak01_dir.vpk` and must be
   extracted first, as below.
 - **The shop's tabs and categories** come from `scripts/shops.txt` in the same VPK, with
@@ -31,6 +37,7 @@ V="C:/Program Files (x86)/Steam/steamapps/common/dota 2 beta/game/dota/pak01_dir
 L=resource/localization
 "$S" -i "$V" -o build/extracted -q -f "scripts/npc/items.txt,scripts/shops.txt,$L/abilities_english.txt,$L/abilities_latam.txt,$L/items_english.txt,$L/items_latam.txt,$L/dark_carnival_game_mode_english.txt,$L/dark_carnival_game_mode_latam.txt,$L/dota_english.txt,$L/dota_latam.txt"
 "$S" -i "$V" -o build/extracted -q -d --threads 4 -f "panorama/images/items/"
+"$S" -i "$V" -o build/extracted -q -d -f "scripts/dark_carnival_game_mode_item_pool.vdata_c"
 "$S" -i "$V" -o build/extracted -q -d -f "panorama/images/hud/reborn/gold_small_psd.vtex_c,panorama/images/control_icons/icon_search_png.vtex_c,panorama/images/control_icons/gear_png.vtex_c"
 py tools/extract_data.py
 ```
@@ -57,4 +64,8 @@ Besides the items, the file holds:
   limited to the mode's items; Dagon 2-5 sit after Dagon, and the few items Dota's shop does
   not list go to "Others". The third tab, shown as "Event" ("Evento"), splits into the 21
   final antiques, the 6 that are parts of other items, and the event's other items.
+- `heroes`: keyed by the game's hero name (`npc_dota_hero_hoodwink`), each hero's name in
+  both languages and the items it can get: its pool, its hero items, the event items that no
+  pool names (Divine Regalia, Stygian Desolator, Unwavering Condition), and every part needed
+  to build them. The script prints the hero items it found, so a wrong match shows up.
 - `ui`: interface strings from the game, in both languages.
