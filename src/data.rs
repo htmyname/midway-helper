@@ -32,7 +32,43 @@ pub struct Item {
     pub event_item: bool,
     pub recipes: Vec<Recipe>,
     pub used_in: Vec<String>,
+    #[serde(default)]
+    pub tip_en: Tip,
+    #[serde(default)]
+    pub tip_es: Tip,
 }
+
+/// What Dota's tooltip says about an item, from the game's own texts, with the item's
+/// numbers already in place.
+#[derive(Deserialize, Default)]
+pub struct Tip {
+    pub stats: Vec<Stat>,
+    pub abilities: Vec<Ability>,
+    pub notes: Vec<Vec<Span>>,
+    pub lore: String,
+}
+
+/// A bonus line such as "+6 Strength".
+#[derive(Deserialize)]
+pub struct Stat {
+    pub value: String,
+    pub label: String,
+}
+
+/// One of the item's abilities ("Active: Sacrifice"); the text before the first title
+/// has none. Cooldown and mana cost are empty when the ability has none.
+#[derive(Deserialize)]
+pub struct Ability {
+    pub title: String,
+    pub text: Vec<Span>,
+    pub cooldown: String,
+    pub mana: String,
+}
+
+/// A piece of tooltip text and how it is drawn: "" plain, "v" one of the item's values,
+/// or a "#rrggbb" colour.
+#[derive(Deserialize)]
+pub struct Span(pub String, pub String);
 
 /// A piece of text in both languages, most of them taken from the game's own files.
 #[derive(Deserialize)]
@@ -64,6 +100,15 @@ pub struct Hero {
     #[serde(flatten)]
     pub name: Text,
     pub items: HashSet<String>,
+}
+
+impl Hero {
+    /// Whether the hero can get this item. Only the event's own items depend on the hero:
+    /// the Dota items in a hero's pool are not a limit, as every hero buys and builds any
+    /// Dota item in the shop.
+    pub fn can_get(&self, id: &str, item: &Item) -> bool {
+        !(item.antique || item.event_item) || self.items.contains(id)
+    }
 }
 
 #[derive(Deserialize)]
@@ -124,5 +169,46 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn tooltips_carry_the_games_texts_with_the_numbers_in_place() {
+        let db = Db::load();
+        let ring = &db.items["item_soul_ring"];
+        let stats: Vec<_> = ring.tip_en.stats.iter().map(|s| format!("{} {}", s.value, s.label)).collect();
+        assert_eq!(stats, ["+6 Strength", "+2 Armor"]);
+        let active = &ring.tip_en.abilities[0];
+        assert_eq!(active.title, "Active: Sacrifice");
+        assert_eq!(active.cooldown, "30");
+        assert!(active.text.iter().any(|s| s.0 == "170" && s.1 == "v"));
+        assert!(ring.tip_es.stats.iter().any(|s| s.label == "de fuerza"));
+        for (id, item) in &db.items {
+            for tip in [&item.tip_en, &item.tip_es] {
+                let texts = tip.abilities.iter().flat_map(|a| &a.text).chain(tip.notes.iter().flatten());
+                for span in texts {
+                    assert!(!span.0.contains('<') && !span.0.contains("%%"), "{id}: markup left in {:?}", span.0);
+                    assert!(span.1.is_empty() || span.1 == "v" || span.1.starts_with('#'), "{id}: style {:?}", span.1);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn every_hero_gets_every_dota_item_but_only_its_own_antiques() {
+        let db = Db::load();
+        let hoodwink = &db.heroes["npc_dota_hero_hoodwink"];
+        let soul_ring = "item_soul_ring";
+        assert!(!hoodwink.items.contains(soul_ring), "not in Hoodwink's pool");
+        assert!(hoodwink.can_get(soul_ring, &db.items[soul_ring]));
+        for hero in db.heroes.values() {
+            for (id, item) in &db.items {
+                if !item.antique && !item.event_item {
+                    assert!(hero.can_get(id, item), "{} cannot get {id}", hero.name.name_en);
+                }
+            }
+        }
+        let antiques: Vec<_> = db.items.iter().filter(|(_, i)| i.antique && !i.unconfirmed()).collect();
+        assert!(antiques.iter().any(|(id, item)| !hoodwink.can_get(id, item)), "some antiques are not Hoodwink's");
+        assert!(antiques.iter().any(|(id, item)| hoodwink.can_get(id, item)));
     }
 }

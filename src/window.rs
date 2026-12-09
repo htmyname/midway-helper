@@ -1,18 +1,14 @@
 //! Win32 operations on the helper's own window.
 
-use std::{io, mem, ptr};
+use std::{mem, ptr};
 
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows_sys::Win32::{
-    Foundation::{
-        CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, HANDLE, HWND, LPARAM, LRESULT, POINT, RECT,
-        WPARAM,
-    },
+    Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
     Graphics::Gdi::{
         GetMonitorInfoW, HMONITOR, InvalidateRect, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL, MONITOR_DEFAULTTOPRIMARY,
         MONITORINFO, MonitorFromPoint, MonitorFromRect, MonitorFromWindow,
     },
-    System::Threading::CreateMutexW,
     UI::{
         Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass},
         WindowsAndMessaging::*,
@@ -25,50 +21,6 @@ use crate::settings::{Side, WindowPosition};
 const SHOP_TOP_FRACTION: f32 = 54.0 / 1600.0;
 const LOCK: usize = 1;
 const KEEP_Z_ORDER: u32 = SWP_NOACTIVATE | SWP_NOZORDER;
-
-pub struct Instance(HANDLE);
-
-impl Drop for Instance {
-    fn drop(&mut self) {
-        // SAFETY: the guard owns this kernel handle.
-        unsafe { CloseHandle(self.0) };
-    }
-}
-
-pub fn single_instance() -> io::Result<Option<Instance>> {
-    let name: Vec<u16> = "Local\\MidwayHelper.SingleInstance\0"
-        .encode_utf16()
-        .collect();
-    let instance = claim_instance(&name)?;
-    if instance.is_none() {
-        let message = reopen_message();
-        // SAFETY: the registered message has no pointer data. Only Midway Helper
-        // handles it, including when its window is hidden in the tray.
-        if message != 0 {
-            unsafe { PostMessageW(HWND_BROADCAST, message, 0, 0) };
-        }
-    }
-    Ok(instance)
-}
-
-fn claim_instance(name: &[u16]) -> io::Result<Option<Instance>> {
-    // SAFETY: the name is NUL-terminated and the handle is closed even on a duplicate.
-    unsafe {
-        let handle = CreateMutexW(ptr::null(), 0, name.as_ptr());
-        if handle == 0 {
-            return Err(io::Error::last_os_error());
-        }
-        let duplicate = GetLastError() == ERROR_ALREADY_EXISTS;
-        let instance = Instance(handle);
-        Ok((!duplicate).then_some(instance))
-    }
-}
-
-pub fn reopen_message() -> u32 {
-    let name: Vec<u16> = "MidwayHelper.ShowExistingWindow\0".encode_utf16().collect();
-    // SAFETY: the message name is NUL-terminated.
-    unsafe { RegisterWindowMessageW(name.as_ptr()) }
-}
 
 fn hwnd(frame: &eframe::Frame) -> Option<HWND> {
     let RawWindowHandle::Win32(handle) = frame.window_handle().ok()?.as_raw() else {
@@ -305,16 +257,5 @@ mod tests {
         // Off the right edge and taller than the screen.
         let big = RECT { left: 3600, top: 0, right: 4100, bottom: 1200 };
         assert_eq!(rect_tuple(fit(big, area)), (3340, 0, 3840, 1040));
-    }
-
-    #[test]
-    fn one_instance_can_hold_the_name() {
-        let name: Vec<u16> = format!("Local\\MidwayHelper.Test.{}\0", std::process::id())
-            .encode_utf16()
-            .collect();
-        let first = claim_instance(&name).unwrap().unwrap();
-        assert!(claim_instance(&name).unwrap().is_none());
-        drop(first);
-        assert!(claim_instance(&name).unwrap().is_some());
     }
 }

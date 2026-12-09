@@ -75,6 +75,151 @@ def item_name(tokens, item_id, level_word):
     return name
 
 
+TIP_PIECE = re.compile(
+    r"%%|%(\w+)%|<br\s*/?>|<h1>|</h1>|<font\s+color\s*=\s*['\"]?(#[0-9a-fA-F]{6})['\"]?\s*>|</font>"
+    r"|<span[^>]*>|</span>|<b>|</b>|<[^>]+>",
+    re.I,
+)
+ACTIVE_TITLE = re.compile(r"^(Active|Toggle)\b", re.I)
+
+
+def lookup(block, key):
+    """A key of a KeyValues block, ignoring case as the game does."""
+    if key in block:
+        return block[key]
+    key = key.lower()
+    return next((v for k, v in block.items() if k.lower() == key), None)
+
+
+def tip_value(item, key):
+    """The value a tooltip shows for one of the item's variables, as Dota does: without
+    a sign, and one level's number when the item is a level of a leveled item (Dagon)."""
+    raw = lookup(item.get("AbilityValues") or {}, key)
+    if raw is None:
+        raw = lookup(item, key)
+    if isinstance(raw, dict):
+        raw = lookup(raw, "value")
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    levels = raw.split()
+    level = int(item.get("ItemBaseLevel", "0") or 0)
+    if level and len(levels) > 1:
+        levels = [levels[min(level, len(levels)) - 1]]
+
+    def number(text):
+        try:
+            f = abs(float(text.rstrip("f")))
+        except ValueError:
+            return text
+        return str(int(f)) if f == int(f) else f"{f:g}"
+
+    return " / ".join(number(v) for v in levels)
+
+
+def tip_spans(text, item):
+    """A tooltip text as [text, style] pieces: style "" is plain text, "v" a value of the
+    item (white in Dota) and "#rrggbb" a colour the text asks for. <br> become newlines."""
+    spans, styles, pos, prev_end = [], [""], 0, -1
+
+    def add(piece, style):
+        if not piece:
+            return
+        if spans and spans[-1][1] == style:
+            spans[-1][0] += piece
+        else:
+            spans.append([piece, style])
+
+    for m in TIP_PIECE.finditer(text):
+        add(text[pos : m.start()], styles[-1])
+        pos = m.end()
+        token = m.group(0).lower()
+        if token == "%%":
+            # "%value%%%" reads "25%": the percent sign belongs to the value.
+            add("%", "v" if spans and spans[-1][1] == "v" and m.start() == prev_end else styles[-1])
+        elif m.group(1):
+            value = tip_value(item, m.group(1))
+            add(value if value is not None else m.group(0), "v")
+            prev_end = m.end()
+        elif token.startswith("<br"):
+            add("\n", styles[-1])
+        elif m.group(2):
+            styles.append(m.group(2).lower())
+        elif token.startswith("<span") or token == "<b>":
+            styles.append("v")
+        elif token in ("</font>", "</span>", "</b>") and len(styles) > 1:
+            styles.pop()
+    add(text[pos:], styles[-1])
+    # Tidy the spaces the game files leave around line breaks and at either end.
+    for span in spans:
+        span[0] = re.sub(r"[ \t]*\n[ \t]*", "\n", GENDER_MARK.sub("", span[0]).replace(" ", " "))
+    while spans and not spans[0][0].strip():
+        spans.pop(0)
+    while spans and not spans[-1][0].strip():
+        spans.pop()
+    if spans:
+        spans[0][0] = spans[0][0].lstrip()
+        spans[-1][0] = spans[-1][0].rstrip()
+    return spans
+
+
+def plain(text):
+    return re.sub(r"\s+", " ", GENDER_MARK.sub("", re.sub(r"<[^>]+>", "", text))).strip()
+
+
+def tooltip(item_id, item, tokens, fallback, active_sections=None):
+    """What Dota's item tooltip shows: the stat bonuses, each ability (Active: ...,
+    Passive: ...) with its text, the notes and the lore. `fallback` fills in the
+    tokens a translation lacks. `active_sections` names the abilities that take the
+    cooldown and mana cost; it is worked out from the English titles."""
+
+    def token(suffix):
+        key = f"dota_tooltip_ability_{item_id}{suffix}".lower()
+        return tokens.get(key) if key in tokens else fallback.get(key)
+
+    stats = []
+    for key in item.get("AbilityValues") or {}:
+        line = token(f"_{key}")
+        m = re.match(r"^(%?)([+-])\s*(.+)$", line or "")
+        value = tip_value(item, key)
+        if not m or value in (None, "0"):
+            continue
+        percent, sign, label = m.groups()
+        if label.startswith("$"):
+            var = f"dota_ability_variable_{label[1:]}"
+            label = tokens.get(var) or fallback.get(var) or label[1:]
+        stats.append({"value": f"{sign}{value}{'%' if percent else ''}", "label": plain(label)})
+
+    description = token("_description") or ""
+    # The Latin American texts open a few descriptions with the item's English name, as
+    # they do every lore; the tooltip already starts with the item's name.
+    description = re.sub(r"^\s*En inglés:.*?\.(\s*<br\s*/?>)*", "", description, flags=re.I | re.S)
+    parts = re.split(r"<h1>(.*?)</h1>", description, flags=re.I | re.S)
+    sections = [("", parts[0])] + list(zip(parts[1::2], parts[2::2]))
+    abilities = []
+    for title, body in sections:
+        text = tip_spans(body, item)
+        if title.strip() or text:
+            abilities.append({"title": plain(title), "text": text, "cooldown": "", "mana": ""})
+    # Counted among the titled sections, which the translations keep in the same order.
+    titled = [a for a in abilities if a["title"]]
+    if active_sections is None:
+        active_sections = [i for i, a in enumerate(titled) if ACTIVE_TITLE.match(a["title"])]
+    for i in active_sections:
+        if i < len(titled):
+            for field, key in (("cooldown", "AbilityCooldown"), ("mana", "AbilityManaCost")):
+                value = tip_value(item, key)
+                if value and value != "0":
+                    titled[i][field] = value
+
+    notes = []
+    for n in range(10):
+        note = token(f"_note{n}")
+        if note:
+            notes.append(tip_spans(note, item))
+    lore = plain(token("_lore") or "")
+    return {"stats": stats, "abilities": abilities, "notes": [n for n in notes if n], "lore": lore}, active_sections
+
+
 def icon_path(item_id, item):
     tex = item.get("AbilityTextureName") or item_id
     if tex.startswith("item_"):
@@ -378,6 +523,8 @@ def main():
         else:
             missing_icons.append(item_id)
         has_recipe = item_id in recipes
+        tip_en, active = tooltip(item_id, it, names_en, {})
+        tip_es, _ = tooltip(item_id, it, names_es, names_en, active)
         out_items[item_id] = {
             "name_en": name_en or item_id,
             "name_es": name_es or item_id,
@@ -394,6 +541,8 @@ def main():
             "unreleased": item_id in event and icon is None,
             "recipes": recipes.get(item_id, []),
             "used_in": sorted(used_in.get(item_id, [])),
+            "tip_en": tip_en,
+            "tip_es": tip_es,
         }
 
     # What each hero can get: its pool, its own hero items, the event's finished items

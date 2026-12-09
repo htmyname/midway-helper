@@ -28,6 +28,10 @@ const MAX_BODY: usize = 1 << 20;
 pub struct Version(u32, u32, u32);
 
 impl Version {
+    pub const fn new(major: u32, minor: u32, patch: u32) -> Self {
+        Self(major, minor, patch)
+    }
+
     /// "0.6.3" or "v0.6.3"; nothing else, so a tag from the server cannot smuggle in
     /// anything that ends up in a URL.
     pub fn parse(text: &str) -> Option<Self> {

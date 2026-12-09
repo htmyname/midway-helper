@@ -46,6 +46,8 @@ pub struct Settings {
     pub layout: Layout,
     /// Whether the recipe panel is open beside the shop.
     pub recipe_panel: bool,
+    /// Draw "How to build it" as a tree of icons, top-down, rather than as a list.
+    pub recipe_tree: bool,
     /// Show the event's items that are in its files but have not been seen in matches.
     pub show_unreleased: bool,
     /// Show only what the hero being played can get, once that hero is known. Without a
@@ -73,6 +75,7 @@ impl Default for Settings {
             tab: "antiques".to_owned(),
             layout: Layout::Grid,
             recipe_panel: false,
+            recipe_tree: true,
             show_unreleased: false,
             only_my_hero: true,
             hide_title_bar: true,

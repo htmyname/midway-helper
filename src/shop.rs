@@ -12,7 +12,7 @@ use eframe::egui::{
 };
 
 use crate::{
-    data::{Category, Db, Hero, ICONS, Item, Tab, Text},
+    data::{Ability, Category, Db, Hero, ICONS, Item, Span, Tab, Text, Tip},
     gsi,
     keys::DisplayMode,
     settings::{Lang, Layout, Settings, Side},
@@ -98,6 +98,28 @@ const ROW_ICON: Vec2 = Vec2::new(40.0, 29.0);
 const INDENT: f32 = 24.0;
 /// Recipes never nest deeper than this; it only guards against a cycle in the data.
 const MAX_DEPTH: usize = 8;
+/// Width of an item's hover tooltip, near that of Dota's.
+const TIP_WIDTH: f32 = 320.0;
+/// The recipe panel's tree: widest slot per icon, largest icon width, space between
+/// icons side by side, and the room for the lines between one level and the next.
+const TREE_SLOT: f32 = 60.0;
+const TREE_ICON: f32 = 50.0;
+const TREE_GAP: f32 = 4.0;
+const TREE_LEVEL_GAP: f32 = 22.0;
+
+/// One icon of the recipe panel's tree, `center` measured in slots from the left.
+struct TreeNode<'a> {
+    kind: TreeKind<'a>,
+    depth: usize,
+    center: f32,
+    parent: Option<usize>,
+}
+
+enum TreeKind<'a> {
+    Item(&'a str),
+    /// A recipe scroll and its price.
+    Scroll(u32),
+}
 const SEARCH_ID: &str = "search";
 /// Minimize and close, when Windows' title bar is hidden.
 const WINDOW_BUTTON: Vec2 = Vec2::new(28.0, 34.0);
@@ -111,6 +133,7 @@ enum Action {
     Side(Side),
     Layout(Layout),
     ToggleRecipe,
+    RecipeTree(bool),
     ShowUnreleased(bool),
     OnlyMyHero(bool),
     HideTitleBar(bool),
@@ -257,11 +280,13 @@ impl ShopApp {
     }
 
     /// The event's unconfirmed items are left out unless the player asked to see them,
-    /// and so is what the hero being played cannot get, when the player asked for that.
+    /// and so are the event's items the hero being played cannot get, when the player
+    /// asked for that. Dota's own items always show: every hero can buy and build them,
+    /// whatever the hero's pool in the game files lists.
     fn visible(&self, id: &str) -> bool {
         let Some(item) = self.db.items.get(id) else { return false };
         (self.settings.show_unreleased || !item.unconfirmed())
-            && (!self.settings.only_my_hero || self.my_hero().is_none_or(|h| h.items.contains(id)))
+            && (!self.settings.only_my_hero || self.my_hero().is_none_or(|h| h.can_get(id, item)))
     }
 
     fn my_hero(&self) -> Option<&Hero> {
@@ -335,6 +360,7 @@ impl ShopApp {
                 }
             }
             Action::Layout(layout) => self.settings.layout = layout,
+            Action::RecipeTree(tree) => self.settings.recipe_tree = tree,
             Action::ShowUnreleased(show) => self.settings.show_unreleased = show,
             Action::OnlyMyHero(only) => self.settings.only_my_hero = only,
             Action::Scale(scale) => {
@@ -647,7 +673,11 @@ impl ShopApp {
         response.on_hover_ui(|ui| self.hover_card(ui, id)).clicked()
     }
 
+    /// Like Dota's item tooltip: name and price, the stat bonuses, each ability with its
+    /// cooldown and mana cost, the notes and the lore.
     fn hover_card(&self, ui: &mut egui::Ui, id: &str) {
+        ui.set_width(TIP_WIDTH);
+        ui.spacing_mut().item_spacing.y = 3.0;
         ui.label(RichText::new(self.name(id)).font(bold(17.0)).color(Color32::WHITE));
         let Some(item) = self.db.items.get(id) else { return };
         ui.horizontal(|ui| {
@@ -670,6 +700,20 @@ impl ShopApp {
         if item.unreleased {
             ui.label(RichText::new(self.unreleased_text()).font(semibold(13.0)).color(style::TEXT_DIM));
         }
+
+        let tip = self.tip(item);
+        if !tip_is_empty(tip) {
+            ui.add_space(6.0);
+            tip_body(ui, tip);
+        }
+        if !tip.lore.is_empty() {
+            ui.add_space(8.0);
+            tip_lore(ui, &tip.lore);
+        }
+    }
+
+    fn tip<'a>(&self, item: &'a Item) -> &'a Tip {
+        if self.settings.lang == Lang::Es { &item.tip_es } else { &item.tip_en }
     }
 
     fn unreleased_text(&self) -> String {
@@ -908,15 +952,19 @@ impl ShopApp {
                     ui.label(RichText::new(text.to_uppercase()).font(semibold(13.0)).color(style::HEADER));
                 };
 
-                heading(ui, self.t("Objetos", "Items"));
+                heading(ui, self.t("Antigüedades", "Antiques"));
+                let filter_tip = self.t(
+                    "Filtra las antigüedades del evento según tu héroe. Los objetos de Dota se muestran siempre.",
+                    "Filters the event's antiques by your hero. Dota's own items always show.",
+                );
                 ui.horizontal(|ui| {
                     let mine = match self.my_hero() {
-                        Some(hero) => format!("{} ({})", self.t("Solo mi héroe", "My hero only"), self.tr(&hero.name)),
-                        None => self.t("Solo mi héroe", "My hero only").to_owned(),
+                        Some(hero) => format!("{} ({})", self.t("Solo de mi héroe", "My hero's only"), self.tr(&hero.name)),
+                        None => self.t("Solo de mi héroe", "My hero's only").to_owned(),
                     };
-                    for (only, name) in [(false, self.t("Todos", "All").to_owned()), (true, mine)] {
+                    for (only, name) in [(false, self.t("Todas", "All").to_owned()), (true, mine)] {
                         let text = RichText::new(name).font(regular(15.0));
-                        if ui.selectable_label(self.settings.only_my_hero == only, text).clicked() {
+                        if ui.selectable_label(self.settings.only_my_hero == only, text).on_hover_text(filter_tip).clicked() {
                             action = Some(Action::OnlyMyHero(only));
                         }
                     }
@@ -1337,7 +1385,7 @@ impl ShopApp {
         for (k, (p, r)) in parts.iter().zip(&part_rects).enumerate() {
             if *p == "_recipe" {
                 let cost = recipe.map_or(0, |r| r.scroll_cost);
-                self.scroll_tile(ui, *r, cost);
+                self.scroll_tile(ui, *r, cost, "tree_recipe");
             } else if self.tile(ui, *r, p, ("part", k)) {
                 action = Some(Action::Select(p.to_string()));
             }
@@ -1365,8 +1413,8 @@ impl ShopApp {
         action
     }
 
-    fn scroll_tile(&self, ui: &egui::Ui, rect: Rect, cost: u32) {
-        let response = ui.interact(rect, Id::unique("tree_recipe"), Sense::hover());
+    fn scroll_tile(&self, ui: &egui::Ui, rect: Rect, cost: u32, salt: impl egui::AsIdSalt) {
+        let response = ui.interact(rect, Id::unique(("scroll", salt)), Sense::hover());
         self.paint_texture(ui.painter(), rect, "_recipe", Color32::WHITE);
         ui.painter().rect_stroke(rect, 2.0, Stroke::new(1.0, style::BORDER_UPGRADE), StrokeKind::Inside);
         response.on_hover_ui(|ui| {
@@ -1446,11 +1494,18 @@ impl ShopApp {
 
     fn detail_body(&self, ui: &mut egui::Ui, id: &str, item: &Item) -> Option<Action> {
         let mut action = None;
-        self.section(ui, self.t("Cómo se arma", "How to build it"));
+        // What the item does comes first, as in Dota's tooltip; the lore closes the panel.
+        let tip = self.tip(item);
+        if !tip_is_empty(tip) {
+            tip_body(ui, tip);
+            ui.add_space(14.0);
+        }
         if item.recipes.is_empty() {
+            self.section(ui, self.t("Cómo se arma", "How to build it"));
             let text = self.t("Objeto básico: no se arma.", "Basic item: it is not built.");
             ui.label(RichText::new(text).font(regular(15.0)).color(style::TEXT_DIM));
         } else {
+            action = self.build_section(ui);
             let option = self.option.min(item.recipes.len() - 1);
             if item.recipes.len() > 1 {
                 ui.horizontal_wrapped(|ui| {
@@ -1463,7 +1518,13 @@ impl ShopApp {
                 });
                 ui.add_space(6.0);
             }
-            action = self.recipe_rows(ui, id, option, 0, None).or(action);
+            action = if self.settings.recipe_tree {
+                ui.add_space(4.0);
+                self.build_tree(ui, id, option)
+            } else {
+                self.recipe_rows(ui, id, option, 0, None)
+            }
+            .or(action);
         }
 
         let used_in = self.sorted_by_cost(&item.used_in);
@@ -1480,6 +1541,10 @@ impl ShopApp {
                 }
             });
         }
+        if !tip.lore.is_empty() {
+            ui.add_space(14.0);
+            tip_lore(ui, &tip.lore);
+        }
         action
     }
 
@@ -1489,6 +1554,77 @@ impl ShopApp {
         spaced(painter, Pos2::new(rect.min.x, rect.center().y - 3.0), Align2::LEFT_CENTER, title, semibold(13.0), style::HEADER);
         painter.hline(rect.x_range(), rect.max.y - 3.0, Stroke::new(1.0, Color32::from_rgb(44, 49, 54)));
         ui.add_space(4.0);
+    }
+
+    /// The "How to build it" title, with a link on the right that switches between the
+    /// tree and the list.
+    fn build_section(&self, ui: &mut egui::Ui) -> Option<Action> {
+        let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 24.0), Sense::hover());
+        let painter = ui.painter();
+        let y = rect.center().y - 3.0;
+        spaced(painter, Pos2::new(rect.min.x, y), Align2::LEFT_CENTER, self.t("Cómo se arma", "How to build it"), semibold(13.0), style::HEADER);
+        painter.hline(rect.x_range(), rect.max.y - 3.0, Stroke::new(1.0, Color32::from_rgb(44, 49, 54)));
+        let tree = self.settings.recipe_tree;
+        let label = if tree { self.t("Ver como lista", "Show as a list") } else { self.t("Ver como árbol", "Show as a tree") };
+        let galley = painter.layout_no_wrap(label.to_owned(), regular(13.0), style::TEXT_DIM);
+        let link = Align2::RIGHT_CENTER.anchor_size(Pos2::new(rect.max.x, y), galley.size());
+        let response = ui
+            .interact(link.expand(3.0), Id::unique("build_view"), Sense::click())
+            .on_hover_cursor(egui::CursorIcon::PointingHand);
+        let color = if response.hovered() { style::BORDER_SELECTED } else { style::TEXT_DIM };
+        ui.painter().galley(link.min, galley, color);
+        ui.add_space(4.0);
+        response.clicked().then_some(Action::RecipeTree(!tree))
+    }
+
+    /// Every part of `id`, built the `option`-th way, down to the basic items: a tree of
+    /// icons drawn top-down, each item centred over its parts, as in Dota's shop.
+    fn build_tree(&self, ui: &mut egui::Ui, id: &str, option: usize) -> Option<Action> {
+        let mut nodes = Vec::new();
+        let slots = place_tree(&self.db, id, option, 0, 0.0, None, &mut nodes);
+        let depth = nodes.iter().map(|n| n.depth).max().unwrap_or(0);
+        let width = ui.available_width();
+        let slot = (width / slots).min(TREE_SLOT);
+        let icon = {
+            let w = (slot - TREE_GAP).min(TREE_ICON);
+            Vec2::new(w, w * ICON_RATIO)
+        };
+        let level = icon.y + TREE_LEVEL_GAP;
+        let (rect, _) = ui.allocate_exact_size(Vec2::new(width, (depth + 1) as f32 * level - TREE_LEVEL_GAP + 2.0), Sense::hover());
+        let left = rect.min.x + (width - slots * slot) / 2.0;
+        let rect_of = |n: &TreeNode| {
+            let center = Pos2::new(left + n.center * slot, rect.min.y + 1.0 + n.depth as f32 * level + icon.y / 2.0);
+            Rect::from_center_size(center, icon)
+        };
+
+        // The olive lines: down from each item, across over its parts, down into each part.
+        let painter = ui.painter();
+        let line = Stroke::new(if icon.x < 36.0 { 1.5 } else { 2.0 }, style::TREE_LINE);
+        for (index, node) in nodes.iter().enumerate() {
+            let parts: Vec<Rect> = nodes.iter().filter(|n| n.parent == Some(index)).map(rect_of).collect();
+            let (Some(first), Some(last)) = (parts.first(), parts.last()) else { continue };
+            let r = rect_of(node);
+            let mid = r.max.y + TREE_LEVEL_GAP / 2.0;
+            painter.vline(r.center().x, r.max.y..=mid, line);
+            painter.hline(first.center().x.min(r.center().x)..=last.center().x.max(r.center().x), mid, line);
+            for part in &parts {
+                painter.vline(part.center().x, mid..=part.min.y, line);
+            }
+        }
+
+        let mut action = None;
+        for (k, node) in nodes.iter().enumerate() {
+            let r = rect_of(node);
+            match node.kind {
+                TreeKind::Item(part) => {
+                    if self.tile(ui, r, part, ("build_tree", k)) && k > 0 {
+                        action = Some(Action::Select(part.to_owned()));
+                    }
+                }
+                TreeKind::Scroll(cost) => self.scroll_tile(ui, r, cost, ("build_tree", k)),
+            }
+        }
+        action
     }
 
     fn way_button(&self, ui: &mut egui::Ui, i: usize, active: bool) -> bool {
@@ -1563,7 +1699,7 @@ impl ShopApp {
         job.wrap.max_width = (right - 8.0 - (icon.max.x + 8.0)).max(40.0);
         let galley = painter.layout_job(job);
         painter.galley(Pos2::new(icon.max.x + 8.0, rect.center().y - galley.size().y / 2.0), galley, color);
-        (icon, response.clicked())
+        (icon, response.on_hover_ui(|ui| self.hover_card(ui, id)).clicked())
     }
 
     fn scroll_row(&self, ui: &mut egui::Ui, scroll_cost: u32, depth: usize, line_from: Option<Pos2>) {
@@ -1588,6 +1724,129 @@ impl ShopApp {
         let min = Pos2::new(row.min.x + depth as f32 * INDENT, row.center().y - ROW_ICON.y / 2.0);
         Rect::from_min_size(min, ROW_ICON)
     }
+}
+
+fn tip_is_empty(tip: &Tip) -> bool {
+    tip.stats.is_empty() && tip.abilities.is_empty() && tip.notes.is_empty()
+}
+
+/// The middle of Dota's item tooltip: the stat bonuses, each ability with its cooldown
+/// and mana cost, and the notes. Shared by the hover tooltip and the recipe panel.
+fn tip_body(ui: &mut egui::Ui, tip: &Tip) {
+    ui.scope(|ui| {
+        ui.spacing_mut().item_spacing.y = 3.0;
+        let mut first = true;
+        let mut gap = |ui: &mut egui::Ui| {
+            if !std::mem::take(&mut first) {
+                ui.add_space(8.0);
+            }
+        };
+        if !tip.stats.is_empty() {
+            gap(ui);
+            for stat in &tip.stats {
+                let mut job = LayoutJob::default();
+                job.append(&stat.value, 0.0, TextFormat { font_id: semibold(15.0), color: Color32::WHITE, ..Default::default() });
+                job.append(&stat.label, 5.0, TextFormat { font_id: regular(15.0), color: style::TIP_STAT, ..Default::default() });
+                ui.label(job);
+            }
+        }
+        for ability in &tip.abilities {
+            gap(ui);
+            if !ability.title.is_empty() {
+                ability_header(ui, ability);
+                ui.add_space(2.0);
+            }
+            if !ability.text.is_empty() {
+                ui.label(tip_text(&ability.text, 14.0, style::TIP_TEXT));
+            }
+        }
+        if !tip.notes.is_empty() {
+            gap(ui);
+            for note in &tip.notes {
+                ui.label(tip_text(note, 13.0, style::TIP_NOTE));
+            }
+        }
+    });
+}
+
+/// The item's lore, in italics on a darker strip, as at the bottom of Dota's tooltip.
+fn tip_lore(ui: &mut egui::Ui, lore: &str) {
+    Frame::NONE.fill(style::TIP_LORE_BG).inner_margin(egui::Margin::symmetric(6, 5)).corner_radius(2).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        ui.label(RichText::new(lore).font(regular(13.0)).italics().color(style::TIP_LORE));
+    });
+}
+
+/// Lays out the tree under `id` from slot `start`, one slot per icon on the bottom
+/// row of each branch. Returns how many slots the branch takes.
+fn place_tree<'a>(db: &'a Db, id: &'a str, option: usize, depth: usize, start: f32, parent: Option<usize>, out: &mut Vec<TreeNode<'a>>) -> f32 {
+    let index = out.len();
+    out.push(TreeNode { kind: TreeKind::Item(id), depth, center: start + 0.5, parent });
+    let recipe = if depth < MAX_DEPTH { db.items.get(id).and_then(|i| i.recipes.get(option)) } else { None };
+    let Some(recipe) = recipe else { return 1.0 };
+    let mut width = 0.0;
+    for part in &recipe.components {
+        width += place_tree(db, part, 0, depth + 1, start + width, Some(index), out);
+    }
+    if recipe.scroll_cost > 0 {
+        out.push(TreeNode { kind: TreeKind::Scroll(recipe.scroll_cost), depth: depth + 1, center: start + width + 0.5, parent: Some(index) });
+        width += 1.0;
+    }
+    // Centred over its first and last part.
+    let mut parts = out.iter().filter(|n| n.parent == Some(index)).map(|n| n.center);
+    if let Some(first) = parts.next() {
+        out[index].center = (first + parts.last().unwrap_or(first)) / 2.0;
+    }
+    width.max(1.0)
+}
+
+/// An ability's title bar in the item tooltip, with its mana cost and cooldown on the right.
+fn ability_header(ui: &mut egui::Ui, ability: &Ability) {
+    Frame::NONE.fill(style::TIP_ABILITY).inner_margin(egui::Margin::symmetric(6, 4)).corner_radius(2).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(&ability.title).font(semibold(15.0)).color(style::TEXT));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.spacing_mut().item_spacing.x = 4.0;
+                for (value, mana) in [(&ability.cooldown, false), (&ability.mana, true)] {
+                    if value.is_empty() {
+                        continue;
+                    }
+                    let color = if mana { style::MANA } else { style::TIP_STAT };
+                    ui.label(RichText::new(value).font(semibold(14.0)).color(color));
+                    let (rect, _) = ui.allocate_exact_size(Vec2::splat(12.0), Sense::hover());
+                    let painter = ui.painter();
+                    if mana {
+                        let square = Rect::from_center_size(rect.center(), Vec2::splat(10.0));
+                        painter.rect(square, 2.0, style::MANA_ICON, Stroke::new(1.0, style::MANA), StrokeKind::Inside);
+                    } else {
+                        // A clock face, as on Dota's cooldown icon.
+                        let c = rect.center();
+                        painter.circle_stroke(c, 5.0, Stroke::new(1.5, style::TIP_STAT));
+                        let hand = Stroke::new(1.2, style::TIP_STAT);
+                        painter.line_segment([c, c + Vec2::new(0.0, -3.2)], hand);
+                        painter.line_segment([c, c + Vec2::new(2.4, 0.0)], hand);
+                    }
+                    ui.add_space(6.0);
+                }
+            });
+        });
+    });
+}
+
+/// Tooltip text from the game files: the item's values in white, colours where the text
+/// asks for them, the rest in `color`.
+fn tip_text(spans: &[Span], size: f32, color: Color32) -> LayoutJob {
+    let mut job = LayoutJob::default();
+    for Span(text, kind) in spans {
+        let (font_id, color) = match kind.as_str() {
+            "v" => (semibold(size), Color32::WHITE),
+            "" => (regular(size), color),
+            hex => (regular(size), Color32::from_hex(hex).unwrap_or(color)),
+        };
+        job.append(text, 0.0, TextFormat { font_id, color, ..Default::default() });
+    }
+    job
 }
 
 /// The olive elbow that ties a row to its parent: down from `from`, then across to the icon.
@@ -1907,7 +2166,7 @@ fn fold(s: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{SHOP_WIDTH, fold, grid_cell, max_height, shop_lists, step_scale, zoom_for};
+    use super::{SHOP_WIDTH, fold, grid_cell, max_height, place_tree, shop_lists, step_scale, zoom_for};
 
     #[test]
     fn scale_steps_through_the_offered_sizes() {
@@ -1933,6 +2192,30 @@ mod tests {
         assert!((bigger / zoom - 1.25).abs() < 0.001);
         // The window may be as tall as Dota's shop: 1239 of 1600 px.
         assert!((max_height(Some(1600.0), 1.5 * zoom) * 1.5 * zoom - 1239.0).abs() < 0.5);
+    }
+
+    #[test]
+    fn the_build_tree_gives_each_bottom_icon_a_slot_and_centres_items_over_their_parts() {
+        let db = crate::data::Db::load();
+        let mut nodes = Vec::new();
+        let slots = place_tree(&db, "item_treads_of_ermacor", 0, 0, 0.0, None, &mut nodes);
+        // Power Treads' 3 parts, Bracer's 3 parts twice, and three recipe scrolls.
+        assert_eq!(slots, 11.0);
+        assert_eq!(nodes.iter().map(|n| n.depth).max(), Some(3));
+        for (index, node) in nodes.iter().enumerate() {
+            let parts: Vec<f32> = nodes.iter().filter(|n| n.parent == Some(index)).map(|n| n.center).collect();
+            if let (Some(first), Some(last)) = (parts.first(), parts.last()) {
+                assert_eq!(node.center, (first + last) / 2.0);
+            }
+            assert!(node.parent.is_none_or(|p| nodes[p].depth + 1 == node.depth));
+            assert!((0.0..slots).contains(&node.center));
+        }
+        // Icons on one row never share a slot.
+        for depth in 0..=3 {
+            let mut centres: Vec<f32> = nodes.iter().filter(|n| n.depth == depth).map(|n| n.center).collect();
+            centres.sort_by(f32::total_cmp);
+            assert!(centres.windows(2).all(|w| w[1] - w[0] >= 1.0), "row {depth}: {centres:?}");
+        }
     }
 
     #[test]

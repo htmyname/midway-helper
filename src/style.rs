@@ -44,6 +44,16 @@ pub const ANTIQUE: Color32 = Color32::from_rgb(190, 150, 255);
 pub const TIP_HEADER_TOP: Color32 = Color32::from_rgb(44, 49, 55);
 pub const TIP_HEADER_BOTTOM: Color32 = Color32::from_rgb(28, 32, 36);
 pub const TIP_BODY: Color32 = Color32::from_rgb(18, 21, 24);
+/// The item hover tooltip, after Dota's: stat names, ability text, ability title bars,
+/// notes, and the lore at the bottom.
+pub const TIP_STAT: Color32 = Color32::from_rgb(160, 166, 172);
+pub const TIP_TEXT: Color32 = Color32::from_rgb(178, 184, 190);
+pub const TIP_ABILITY: Color32 = Color32::from_rgb(38, 43, 49);
+pub const TIP_NOTE: Color32 = Color32::from_rgb(118, 124, 130);
+pub const TIP_LORE: Color32 = Color32::from_rgb(110, 118, 124);
+pub const TIP_LORE_BG: Color32 = Color32::from_rgb(15, 17, 19);
+pub const MANA: Color32 = Color32::from_rgb(122, 178, 238);
+pub const MANA_ICON: Color32 = Color32::from_rgb(38, 104, 186);
 
 const SEMIBOLD: &str = "semibold";
 const BOLD: &str = "bold";

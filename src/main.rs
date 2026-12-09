@@ -5,6 +5,7 @@ mod app_icon;
 mod data;
 mod dota_status;
 mod gsi;
+mod instance;
 mod keys;
 mod overlay;
 mod settings;
@@ -19,7 +20,7 @@ mod window;
 use eframe::egui::{self, Vec2};
 
 fn main() -> eframe::Result {
-    let Some(_instance) = window::single_instance().map_err(|err| eframe::Error::AppCreation(Box::new(err)))? else {
+    let Some(_instance) = instance::single_instance().map_err(|err| eframe::Error::AppCreation(Box::new(err)))? else {
         return Ok(());
     };
     let db = data::Db::load();

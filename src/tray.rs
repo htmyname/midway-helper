@@ -20,7 +20,8 @@ use windows_sys::Win32::{
 
 use crate::settings::Lang;
 
-const ICON: u32 = 1;
+/// The tray icon's ID, which a newer copy uses to clear the icon of an old one it ended.
+pub const ICON: u32 = 1;
 const CALLBACK: u32 = WM_APP + 1;
 const OPEN: i32 = 1;
 const EXIT: i32 = 2;
@@ -32,6 +33,7 @@ struct NativeTray {
     window: Cell<HWND>,
     taskbar_created: u32,
     reopen_message: u32,
+    quit_message: u32,
     reopened: Cell<bool>,
     icon_added: Cell<bool>,
     hidden: Cell<bool>,
@@ -55,7 +57,8 @@ impl Tray {
             window: Cell::new(window),
             // SAFETY: taskbar is a NUL-terminated UTF-16 string.
             taskbar_created: unsafe { RegisterWindowMessageW(taskbar.as_ptr()) },
-            reopen_message: crate::window::reopen_message(),
+            reopen_message: crate::instance::reopen_message(),
+            quit_message: crate::instance::quit_message(),
             reopened: Cell::new(false),
             icon_added: Cell::new(false),
             hidden: Cell::new(false),
@@ -127,6 +130,11 @@ unsafe extern "system" fn tray_proc(
     let tray = unsafe { &*(data as *const NativeTray) };
     if message != 0 && message == tray.reopen_message {
         tray.restore();
+        return 0;
+    }
+    if message != 0 && message == tray.quit_message {
+        // A newer Midway Helper is starting and takes this one's place.
+        tray.quit();
         return 0;
     }
     if message == CALLBACK && tray.icon_added.get() {

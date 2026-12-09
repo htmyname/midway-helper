@@ -19,7 +19,8 @@ drawn over Dota's exclusive fullscreen; the app warns when Dota is set to it.
 **Updates:** the app checks GitHub for new versions when it opens and every 12 hours, and
 shows a **Download** link when one is out. **Check now** in the gear menu checks at once,
 and **Notify me of new versions** turns the checks off. To update, download the new
-`.exe` and use it instead of the old one; your settings carry over. You can also follow
+`.exe` and use it instead of the old one; your settings carry over. Opening the new one
+while the old one is running closes the old one first. You can also follow
 new versions on GitHub with **Watch › Custom › Releases**.
 
 ## Features
@@ -28,12 +29,17 @@ new versions on GitHub with **Watch › Custom › Releases**.
   categories (only the items that exist in the mode), and an **Event** tab in place of
   Neutrals with the 27 antiques and the antiques that go into other antiques. The recipe
   tree of the selected item sits under the grid, as in the game.
-- **Recipe panel** next to the shop, styled after Dota's item tooltip: the recipe unfolded
-  down to basic items, every way to build it, and what it goes into.
-- **My hero only:** each hero gets its own item pool in this mode, and by default the shop
-  shows only what your hero can get, plus the parts needed to build it. Game State
-  Integration detects your hero in Dota; without a hero, the shop shows everything. The
-  gear menu switches to all items.
+- **Item tooltips** like Dota's: hover an item to see its stat bonuses, what its abilities
+  do with their cooldown and mana cost, its notes and its lore, in the game's own words
+  and numbers.
+- **Recipe panel** next to the shop, styled after Dota's item tooltip: what the item does,
+  then its full recipe tree down to basic items (or a list with prices, with **Show as a
+  list**), every way to build it, and what it goes into.
+- **Your hero's antiques:** each hero gets its own antiques in this mode, and by default the
+  Event tab shows only your hero's, plus the antiques needed to build them. Dota's own
+  items always show, since every hero can buy and build them. Game State Integration
+  detects your hero in Dota; without a hero, every antique shows. The gear menu switches
+  to all antiques.
 - **Overlay over Dota:** your Dota shop key shows and hides the shop over the game, and a
   click outside it hides it, as with Dota's shop. Or keep it as a normal window, on a
   second screen for example.
@@ -48,7 +54,7 @@ new versions on GitHub with **Watch › Custom › Releases**.
 |---|---|
 | « / » (left of the search box) | Hides or shows the recipe panel; the window shrinks to the shop alone |
 | Layout button | Toggles between the grid and columns |
-| Gear | All items or my hero only, unconfirmed event items, language, shop side, scale, title bar, position lock, and overlay mode. Also on the connection screen |
+| Gear | All antiques or my hero's only, unconfirmed event items, language, shop side, scale, title bar, position lock, and overlay mode. Also on the connection screen |
 | Close window | Hides Midway Helper in the Windows notification area, where **Exit** quits it |
 | Click an item | Shows its recipe |
 | Mouse back button | Goes back to the previous item |
@@ -83,7 +89,7 @@ The recipe panel starts collapsed by default.
 2. In Steam, open **Dota 2 → Properties → General → Launch Options**, add
    `-gamestateintegration`, and restart Dota.
 3. Enter a match and pick your hero. The shop opens once Dota reports your hero.
-   Enable **My hero only** in the gear menu to filter the shop.
+   **My hero's only** in the gear menu (on by default) then filters the antiques.
 
 The connection screen always says what is missing, such as Dota not running. **Browse
 the shop** below it opens the shop without a hero, to look up any recipe. After a match
