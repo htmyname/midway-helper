@@ -105,16 +105,52 @@ impl ShopKey {
 /// file was found.
 pub fn dota_shop_key() -> Option<String> {
     let steam = crate::steam::steam_dir()?;
-    let file = newest_bindings_file(&steam)?;
+    let file = newest_account_file(&steam, "570/remote/cfg/dotakeys_personal.lst")?;
     let text = fs::read_to_string(file).ok()?;
     shop_key_from(&text)
 }
 
-/// The account that played most recently has the newest bindings file.
-fn newest_bindings_file(steam: &Path) -> Option<PathBuf> {
+/// How Dota shows its window. Nothing can be drawn over exclusive fullscreen.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum DisplayMode {
+    Fullscreen,
+    Borderless,
+    Windowed,
+}
+
+/// Dota's display mode, from the video settings of the account that played last.
+pub fn dota_display_mode() -> Option<DisplayMode> {
+    let steam = crate::steam::steam_dir()?;
+    let file = newest_account_file(&steam, "570/local/cfg/video.txt")?;
+    display_mode_from(&fs::read_to_string(file).ok()?)
+}
+
+/// Reads `"setting.fullscreen"` and `"setting.nowindowborder"` from video.txt.
+fn display_mode_from(text: &str) -> Option<DisplayMode> {
+    let value = |key: &str| {
+        let mut quoted = text.split('"').skip(1).step_by(2);
+        while let Some(token) = quoted.next() {
+            if token.eq_ignore_ascii_case(key) {
+                return quoted.next();
+            }
+        }
+        None
+    };
+    let fullscreen = value("setting.fullscreen")? == "1";
+    Some(if fullscreen {
+        DisplayMode::Fullscreen
+    } else if value("setting.nowindowborder") == Some("1") {
+        DisplayMode::Borderless
+    } else {
+        DisplayMode::Windowed
+    })
+}
+
+/// A file of the Steam account that played most recently: the newest of its kind.
+fn newest_account_file(steam: &Path, relative: &str) -> Option<PathBuf> {
     let mut best: Option<(SystemTime, PathBuf)> = None;
     for account in fs::read_dir(steam.join("userdata")).ok()?.flatten() {
-        let file = account.path().join("570/remote/cfg/dotakeys_personal.lst");
+        let file = account.path().join(relative);
         let Ok(modified) = fs::metadata(&file).and_then(|m| m.modified()) else {
             continue;
         };
@@ -141,13 +177,24 @@ fn shop_key_from(text: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{ShopKey, shop_key_from};
+    use super::{DisplayMode, ShopKey, display_mode_from, shop_key_from};
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{VK_F4, VK_XBUTTON1};
 
     #[test]
     fn reads_shop_key() {
         let text = r#""Keys" { "ShopToggle" { "Key" "`" "Mode" "0" } "ShopTabBasics" { "Key" "a" } }"#;
         assert_eq!(shop_key_from(text).as_deref(), Some("`"));
+    }
+
+    #[test]
+    fn reads_dotas_display_mode() {
+        let video = |fullscreen, borderless| {
+            format!(r#""config" {{ "setting.fullscreen" "{fullscreen}" "setting.coop_fullscreen" "0" "setting.nowindowborder" "{borderless}" }}"#)
+        };
+        assert_eq!(display_mode_from(&video(1, 0)), Some(DisplayMode::Fullscreen));
+        assert_eq!(display_mode_from(&video(0, 1)), Some(DisplayMode::Borderless));
+        assert_eq!(display_mode_from(&video(0, 0)), Some(DisplayMode::Windowed));
+        assert_eq!(display_mode_from(r#""config" { }"#), None);
     }
 
     #[test]

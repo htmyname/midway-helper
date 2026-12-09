@@ -13,6 +13,7 @@ mod shop;
 mod steam;
 mod style;
 mod tray;
+mod updates;
 mod window;
 
 use eframe::egui::{self, Vec2};

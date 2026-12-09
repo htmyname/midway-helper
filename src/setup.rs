@@ -9,6 +9,7 @@ use crate::{
     dota_status::{GSI_OPTION, Status},
     settings::Lang,
     style,
+    updates::Version,
 };
 
 pub enum Action {
@@ -17,6 +18,8 @@ pub enum Action {
     SwitchPort,
     /// Open the shop without a hero, to look up recipes.
     Browse,
+    /// Open the download page of a newer version.
+    Download(Version),
 }
 
 /// What the connection screen needs to know about Dota and the local GSI listener.
@@ -26,6 +29,12 @@ pub struct Connection<'a> {
     pub configuration: &'a io::Result<bool>,
     pub connected: bool,
     pub dota: Status,
+    /// Dota runs in exclusive fullscreen while the overlay is on, so it cannot show.
+    pub fullscreen: bool,
+    /// A newer version on GitHub.
+    pub update: Option<Version>,
+    /// Whether the app checks GitHub for new versions, to say so.
+    pub checks_updates: bool,
 }
 
 pub fn show(ui: &mut Ui, lang: Lang, icon: Option<&TextureHandle>, connection: &Connection) -> Option<Action> {
@@ -46,6 +55,10 @@ pub fn show(ui: &mut Ui, lang: Lang, icon: Option<&TextureHandle>, connection: &
                 }
                 ui.label(RichText::new(title).font(style::bold(26.0)).color(style::TEXT));
                 ui.add_space(10.0);
+                if connection.fullscreen {
+                    ui.label(RichText::new(fullscreen_warning(lang)).font(style::regular(15.0)).color(style::GOLD));
+                    ui.add_space(8.0);
+                }
                 let action = steps(ui, lang, connection);
                 ui.add_space(18.0);
                 ui.separator();
@@ -56,6 +69,24 @@ pub fn show(ui: &mut Ui, lang: Lang, icon: Option<&TextureHandle>, connection: &
                 ui.add_space(4.0);
                 if button(ui, t("Ver tienda", "Browse the shop"), false) {
                     return Some(Action::Browse);
+                }
+                if let Some(version) = connection.update {
+                    ui.add_space(14.0);
+                    let text = match lang {
+                        Lang::Es => format!("Hay una versión nueva: {version}"),
+                        Lang::En => format!("A new version is out: {version}"),
+                    };
+                    ui.label(RichText::new(text).font(style::semibold(15.0)).color(style::GOLD));
+                    if button(ui, t("Descargar", "Download"), true) {
+                        return Some(Action::Download(version));
+                    }
+                }
+                if connection.checks_updates {
+                    ui.add_space(14.0);
+                    ui.label(RichText::new(t(
+                        "Midway Helper consulta GitHub para avisarte de versiones nuevas. Puedes desactivarlo en el engranaje.",
+                        "Midway Helper checks GitHub for new versions. You can turn this off in the gear menu.",
+                    )).font(style::regular(13.0)).color(style::HINT));
                 }
                 action
             }).inner
@@ -78,6 +109,14 @@ pub fn title(lang: Lang, connection: &Connection) -> &'static str {
         }
     } else {
         t("Conecta Midway Helper con Dota", "Connect Midway Helper to Dota")
+    }
+}
+
+/// Said where the overlay would otherwise silently not show.
+pub fn fullscreen_warning(lang: Lang) -> &'static str {
+    match lang {
+        Lang::Es => "Dota está en pantalla completa: el overlay no puede mostrarse encima. Cámbialo a Ventana sin bordes en Opciones › Video.",
+        Lang::En => "Dota is in fullscreen mode: the overlay cannot show over it. Switch to Borderless Window in Options › Video.",
     }
 }
 

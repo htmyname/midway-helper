@@ -61,6 +61,8 @@ pub struct Settings {
     pub scale: u32,
     /// Where the window was left, on any monitor. None until it has been placed once.
     pub window: Option<WindowPosition>,
+    /// Ask GitHub for new versions at startup and every 12 hours.
+    pub notify_updates: bool,
 }
 
 impl Default for Settings {
@@ -78,6 +80,7 @@ impl Default for Settings {
             overlay_mode: true,
             scale: 100,
             window: None,
+            notify_updates: true,
         }
     }
 }

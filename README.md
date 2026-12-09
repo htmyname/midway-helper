@@ -13,6 +13,15 @@ and run it: there is nothing to install. It needs Windows 10 or 11; Dota 2 is op
 Releases are not signed yet, so Windows SmartScreen may warn about them: choose
 **More info**, then **Run anyway**.
 
+**For the overlay, run Dota in Borderless Window mode** (Options › Video). Nothing can be
+drawn over Dota's exclusive fullscreen; the app warns when Dota is set to it.
+
+**Updates:** the app checks GitHub for new versions when it opens and every 12 hours, and
+shows a **Download** link when one is out. **Check now** in the gear menu checks at once,
+and **Notify me of new versions** turns the checks off. To update, download the new
+`.exe` and use it instead of the old one; your settings carry over. You can also follow
+new versions on GitHub with **Watch › Custom › Releases**.
+
 ## Features
 
 - **A shop like Dota's:** search box, the Basics and Upgrades tabs with Dota's own
@@ -94,7 +103,9 @@ mode is enabled.
 
 ### Overlay mode
 
-Overlay mode is enabled by default. Run Dota in borderless window mode.
+Overlay mode is enabled by default. Run Dota in **Borderless Window** mode (Options ›
+Video): in exclusive fullscreen nothing can show over the game, and the app says so on the
+connection screen, under the items and in the gear menu.
 Press your Dota shop key once to show Midway Helper and again to hide it. As with Dota's
 shop, a left click anywhere outside the panel also hides it. Dota keeps keyboard focus
 while you click recipes. Switching away from Dota hides the panel.
@@ -115,7 +126,10 @@ default; **Show unconfirmed event items** in the gear menu shows them.
 The app runs in a separate window. It uses built-in event data, Dota's font, and your saved
 key bindings. In overlay mode, it checks which window is active and whether the shop key
 is pressed through Windows. GSI data comes from Dota through a local-only connection.
-The setup button creates a separate GSI configuration file. Until Dota reports a hero,
+The setup button creates a separate GSI configuration file. To tell fullscreen from
+borderless, it reads Dota's `video.txt`. Unless you turn it off, it asks GitHub for the
+latest version at startup and every 12 hours; see the
+[privacy policy](CODE_SIGNING.md#privacy-policy). Until Dota reports a hero,
 the app asks Windows every few seconds for the options Dota was started with, to tell
 whether `-gamestateintegration` is set; it stops once a hero is known or the window is
 in the tray. The helper does not read the game's memory or inject anything into it.

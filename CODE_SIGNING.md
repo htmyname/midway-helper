@@ -26,7 +26,18 @@ Every member uses multi-factor authentication on GitHub and on SignPath.
 ## Privacy policy
 
 This program will not transfer any information to other networked systems unless
-specifically requested by the user or the person installing or operating it.
+specifically requested by the user or the person installing or operating it, with one
+exception that the user controls: checking for new versions.
+
+**Checking for new versions.** With **Notify me of new versions** on, which is the default,
+the program asks GitHub for the latest release of this project when it opens and every
+12 hours while it runs; **Check now** asks once. The request is an HTTPS GET to
+`api.github.com` that only reads the public release information. It sends no data about the
+user or their games; like any web request, it reaches GitHub with the user's IP address and
+the program's name and version, under
+[GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+The connection screen says that the program checks GitHub and where to turn it off, and
+turning off **Notify me of new versions** in the gear menu stops the checks.
 
 It opens a local-only connection (127.0.0.1) to receive Dota 2's Game State Integration
 data from Dota on the same PC, keeps the hero from it in memory, and writes its settings

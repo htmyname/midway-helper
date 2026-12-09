@@ -14,8 +14,11 @@ use eframe::egui::{
 use crate::{
     data::{Category, Db, Hero, ICONS, Item, Tab, Text},
     gsi,
+    keys::DisplayMode,
     settings::{Lang, Layout, Settings, Side},
-    setup, window,
+    setup,
+    updates::{Check, Updates, Version},
+    window,
     style::{self, bold, regular, semibold, spaced},
 };
 
@@ -35,6 +38,8 @@ const GRID_MARGIN: f32 = 16.0;
 const GRID_COLUMN_GAP: f32 = 22.0;
 const GRID_GAP: f32 = 5.0;
 const GSI_RETRY_DELAY: Duration = Duration::from_secs(2);
+/// How often Dota's display mode is read again, while the overlay is on.
+const DISPLAY_MODE_INTERVAL: Duration = Duration::from_secs(5);
 /// A moved window is saved once it has stayed put this long.
 const POSITION_SAVE_DELAY: Duration = Duration::from_secs(1);
 
@@ -109,6 +114,9 @@ enum Action {
     Scale(u32),
     /// Back from browsing to the connection screen.
     ShowConnection,
+    NotifyUpdates(bool),
+    CheckUpdates,
+    Download(Version),
 }
 
 pub struct ShopApp {
@@ -157,6 +165,10 @@ pub struct ShopApp {
     content_height: f32,
     /// The last height asked of Windows, so a height it cannot give is not asked again.
     requested_height: Option<f32>,
+    updates: Updates,
+    /// Dota's display mode and when it was last read.
+    display_mode: Option<DisplayMode>,
+    display_read: Option<Instant>,
 }
 
 impl ShopApp {
@@ -214,6 +226,9 @@ impl ShopApp {
             native_ppp: 1.0,
             content_height: SHOP_HEIGHT,
             requested_height: None,
+            updates: Updates::new(),
+            display_mode: None,
+            display_read: None,
         }
     }
 
@@ -353,6 +368,20 @@ impl ShopApp {
                 self.browsing = false;
                 return;
             }
+            Action::NotifyUpdates(on) => {
+                self.settings.notify_updates = on;
+                if on {
+                    self.updates.check(ctx);
+                }
+            }
+            Action::CheckUpdates => {
+                self.updates.check(ctx);
+                return;
+            }
+            Action::Download(version) => {
+                crate::updates::open_in_browser(&version.url());
+                return;
+            }
         }
         self.settings.save();
     }
@@ -412,7 +441,46 @@ impl ShopApp {
             configuration: &self.gsi_config,
             connected: self.live.connected,
             dota: self.dota.status(),
+            fullscreen: self.overlay_blocked(),
+            update: self.update_available(),
+            checks_updates: self.settings.notify_updates,
         }
+    }
+
+    /// The overlay is on, but Dota's exclusive fullscreen keeps it from showing.
+    fn overlay_blocked(&self) -> bool {
+        self.settings.overlay_mode && self.overlay_key.is_some() && self.display_mode == Some(DisplayMode::Fullscreen)
+    }
+
+    fn update_available(&self) -> Option<Version> {
+        match self.updates.state() {
+            Check::Available(version) => Some(version),
+            _ => None,
+        }
+    }
+
+    /// A line under the items: a warning or notice on the left, and a link on the right.
+    fn notice_line(&self, ui: &egui::Ui, rect: Rect, margin: f32, text: &str, color: Color32, link: &str, id: &str) -> bool {
+        let painter = ui.painter();
+        let c = Pos2::new(rect.min.x + margin + 5.0, rect.center().y);
+        painter.circle_filled(c, 4.5, color);
+        let link_galley = painter.layout_no_wrap(link.to_owned(), semibold(15.0), style::GOLD);
+        let link_rect = Align2::RIGHT_CENTER.anchor_size(Pos2::new(rect.max.x - margin, c.y), link_galley.size());
+        let room = if link.is_empty() { rect.max.x - margin } else { link_rect.min.x - 8.0 } - (c.x + 14.0);
+        let text_galley = painter.layout(text.to_owned(), regular(14.0), style::TEXT_DIM, room);
+        painter.galley(Pos2::new(c.x + 14.0, c.y - text_galley.size().y / 2.0), text_galley, style::TEXT_DIM);
+        if link.is_empty() {
+            return false;
+        }
+        let response = ui
+            .interact(link_rect.expand(4.0), Id::unique(("notice-link", id)), Sense::click())
+            .on_hover_cursor(egui::CursorIcon::PointingHand);
+        let link_color = if response.hovered() { style::BORDER_SELECTED } else { style::GOLD };
+        painter.galley(link_rect.min, link_galley, link_color);
+        if response.hovered() {
+            painter.hline(link_rect.x_range(), link_rect.max.y, Stroke::new(1.0, link_color));
+        }
+        response.clicked()
     }
 
     /// The gear button and its menu. Returns the chosen setting, if any.
@@ -932,6 +1000,49 @@ impl ShopApp {
                 if self.overlay_failed {
                     ui.label(self.t("No se pudo activar el overlay.", "Could not start the overlay."));
                 }
+                if self.overlay_blocked() {
+                    ui.label(RichText::new(setup::fullscreen_warning(self.settings.lang)).font(regular(13.0)).color(style::GOLD));
+                }
+                ui.separator();
+
+                heading(ui, self.t("Actualizaciones", "Updates"));
+                let mut notify = self.settings.notify_updates;
+                let label = self.t("Avisarme de nuevas versiones", "Notify me of new versions");
+                let tip = self.t(
+                    "Consulta GitHub al abrir la app y cada 12 horas. Solo lee la versión publicada; no envía datos tuyos.",
+                    "Asks GitHub when the app opens and every 12 hours. It only reads the published version and sends nothing about you.",
+                );
+                if ui.checkbox(&mut notify, RichText::new(label).font(regular(15.0))).on_hover_text(tip).changed() {
+                    action = Some(Action::NotifyUpdates(notify));
+                }
+                ui.horizontal(|ui| {
+                    let state = self.updates.state();
+                    let checking = state == Check::Checking;
+                    let text = RichText::new(self.t("Buscar ahora", "Check now")).font(regular(15.0));
+                    if ui.add_enabled(!checking, egui::Button::new(text)).clicked() {
+                        action = Some(Action::CheckUpdates);
+                    }
+                    let current = Version::current();
+                    let status = match (state, self.settings.lang) {
+                        (Check::NotYet, _) => String::new(),
+                        (Check::Checking, Lang::Es) => "Buscando…".to_owned(),
+                        (Check::Checking, Lang::En) => "Checking…".to_owned(),
+                        (Check::UpToDate, Lang::Es) => format!("Tienes la última ({current})"),
+                        (Check::UpToDate, Lang::En) => format!("Up to date ({current})"),
+                        (Check::Available(_), _) => String::new(),
+                        (Check::Failed, Lang::Es) => "No se pudo consultar GitHub".to_owned(),
+                        (Check::Failed, Lang::En) => "Could not reach GitHub".to_owned(),
+                    };
+                    if let Check::Available(version) = state {
+                        let text = RichText::new(format!("{} {version}", self.t("Descargar", "Download")))
+                            .font(semibold(15.0)).color(Color32::from_rgb(33, 25, 16));
+                        if ui.add(egui::Button::new(text).fill(style::GOLD)).clicked() {
+                            action = Some(Action::Download(version));
+                        }
+                    } else if !status.is_empty() {
+                        ui.label(RichText::new(status).font(regular(14.0)).color(style::TEXT_DIM));
+                    }
+                });
             });
         action
     }
@@ -1115,7 +1226,22 @@ impl ShopApp {
     fn status_line(&self, ui: &egui::Ui, rect: Rect, margin: f32) -> Option<Action> {
         let painter = ui.painter();
         if self.live.game.is_some() || self.manual_hero.is_some() {
-            self.key_hint(painter, rect, margin);
+            // With a hero, the most useful thing this line can say, in order.
+            if self.overlay_blocked() {
+                let text = setup::fullscreen_warning(self.settings.lang);
+                self.notice_line(ui, rect, margin, text, style::GOLD, "", "fullscreen");
+            } else if let Some(version) = self.update_available() {
+                let text = match self.settings.lang {
+                    Lang::Es => format!("Hay una versión nueva: {version}"),
+                    Lang::En => format!("A new version is out: {version}"),
+                };
+                let link = self.t("Descargar", "Download");
+                if self.notice_line(ui, rect, margin, &text, Color32::from_rgb(110, 190, 95), link, "update") {
+                    return Some(Action::Download(version));
+                }
+            } else {
+                self.key_hint(painter, rect, margin);
+            }
             return None;
         }
         let connection = self.connection();
@@ -1573,6 +1699,15 @@ impl eframe::App for ShopApp {
         let tray_hidden = self.tray.as_ref().is_some_and(crate::tray::Tray::hidden);
         self.dota.set_active(self.live.game.is_none() && self.manual_hero.is_none() && !tray_hidden);
         self.track_position(ctx, frame);
+        if self.settings.notify_updates {
+            self.updates.check_when_due(ctx);
+        }
+        if self.settings.overlay_mode && !tray_hidden && self.display_read.is_none_or(|read| read.elapsed() >= DISPLAY_MODE_INTERVAL) {
+            // The player may switch Dota between fullscreen and borderless while the app runs.
+            self.display_mode = crate::keys::dota_display_mode();
+            self.display_read = Some(Instant::now());
+            ctx.request_repaint_after(DISPLAY_MODE_INTERVAL);
+        }
         // Dota opening, closing or changing resolution, or the window moving to another
         // screen, changes the size of Dota's icons: follow it.
         self.reference_px = window::reference_height(frame);
@@ -1658,6 +1793,7 @@ impl eframe::App for ShopApp {
                     self.browsing = true;
                     ctx.request_repaint();
                 }
+                Some(setup::Action::Download(version)) => crate::updates::open_in_browser(&version.url()),
                 Some(setup::Action::Install) => self.gsi_config = gsi::install_config(self.gsi_port).map(|()| true),
                 Some(setup::Action::Retry) => {
                     self.gsi = gsi::Listener::start(&ctx, self.gsi_port);
