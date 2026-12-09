@@ -75,7 +75,7 @@ impl Default for Settings {
             recipe_panel: false,
             show_unreleased: false,
             only_my_hero: true,
-            hide_title_bar: false,
+            hide_title_bar: true,
             lock_position: true,
             overlay_mode: true,
             scale: 100,
@@ -126,5 +126,12 @@ mod tests {
         assert!(Settings::default().only_my_hero);
         assert!(serde_json::from_str::<Settings>("{}").unwrap().only_my_hero);
         assert!(!serde_json::from_str::<Settings>(r#"{"only_my_hero":false}"#).unwrap().only_my_hero);
+    }
+
+    #[test]
+    fn windows_title_bar_is_hidden_by_default() {
+        assert!(Settings::default().hide_title_bar);
+        assert!(serde_json::from_str::<Settings>("{}").unwrap().hide_title_bar);
+        assert!(!serde_json::from_str::<Settings>(r#"{"hide_title_bar":false}"#).unwrap().hide_title_bar);
     }
 }

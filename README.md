@@ -64,8 +64,10 @@ hero portrait or the stash; at larger scales the tallest tabs scroll instead.
 The first time, the window opens against the right edge, just below the top of Dota's
 game area. After that it opens where you left it, on any monitor, so it can live on a
 second screen. Its position is locked by default: turn off **Lock window position** in
-the gear menu to move it, and turn it back on to keep it there. With the title bar
-hidden, drag the empty part of the top row, the tabs or the recipe panel's header. The
+the gear menu to move it, and turn it back on to keep it there. Windows' title bar is
+hidden by default, with minimize and close in the shop's top row; turn off **Hide the
+title bar** in the gear menu to bring it back. Without it, drag the empty part of the
+top row, the tabs or the recipe panel's header. The
 scale, the recipe panel and the height rule above set the window's size, and the window
 always stays inside its screen.
 
