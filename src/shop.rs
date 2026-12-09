@@ -193,6 +193,8 @@ pub struct ShopApp {
     /// Dota's display mode and when it was last read.
     display_mode: Option<DisplayMode>,
     display_read: Option<Instant>,
+    /// Whether the window had the keyboard focus last frame.
+    focused: bool,
 }
 
 impl ShopApp {
@@ -251,6 +253,7 @@ impl ShopApp {
             updates: Updates::new(),
             display_mode: None,
             display_read: None,
+            focused: false,
         }
     }
 
@@ -1904,6 +1907,14 @@ fn layout_icon(painter: &Painter, center: Pos2, layout: Layout, color: Color32) 
 
 impl eframe::App for ShopApp {
     fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        // egui closes the gear menu on a click elsewhere in the window. A click outside it,
+        // in Dota or another program, closes it too: the window loses the focus, or the
+        // overlay hides.
+        let focused = ctx.input(|i| i.viewport().focused).unwrap_or(self.focused);
+        let left = std::mem::replace(&mut self.focused, focused) && !focused;
+        if left || self.overlay.as_ref().is_some_and(crate::overlay::Overlay::take_hidden) {
+            egui::Popup::close_all(ctx);
+        }
         if self.tray.as_ref().is_some_and(crate::tray::Tray::take_reopened)
             && let Some(overlay) = self.overlay.take()
         {

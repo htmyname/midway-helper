@@ -36,6 +36,8 @@ struct NativeOverlay {
     side: Cell<Side>,
     position: Cell<Option<POINT>>,
     state: Cell<State>,
+    /// Set when the panel hides, until the app reads it to close its open menus.
+    hidden: Cell<bool>,
 }
 
 #[derive(Clone, Copy)]
@@ -74,6 +76,7 @@ impl Overlay {
             side: Cell::new(side),
             position: Cell::new(None),
             state: Cell::new(State::default()),
+            hidden: Cell::new(false),
         }));
         // SAFETY: this runs on the helper's UI thread. The box stays at the same address
         // until the subclass is removed. The timer runs on that thread, even while hidden.
@@ -121,6 +124,12 @@ impl Overlay {
         {
             self.0.position.set(Some(position));
         }
+    }
+
+    /// Whether the panel hid since the last call: a click elsewhere in the game, Esc or
+    /// the shop key closed it, or Dota lost the foreground.
+    pub fn take_hidden(&self) -> bool {
+        self.0.hidden.replace(false)
     }
 
     /// True once Dota has had the foreground: from then on the overlay places the window
@@ -285,6 +294,7 @@ impl NativeOverlay {
     }
 
     fn hide(&self) {
+        self.hidden.set(true);
         // SAFETY: hide only the helper, without changing the foreground window.
         unsafe {
             SetWindowPos(

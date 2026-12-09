@@ -54,7 +54,7 @@ new versions on GitHub with **Watch › Custom › Releases**.
 |---|---|
 | « / » (left of the search box) | Hides or shows the recipe panel; the window shrinks to the shop alone |
 | Layout button | Toggles between the grid and columns |
-| Gear | All antiques or my hero's only, unconfirmed event items, language, shop side, scale, title bar, position lock, and overlay mode. Also on the connection screen |
+| Gear | All antiques or my hero's only, unconfirmed event items, language, shop side, scale, title bar, position lock, and overlay mode. Also on the connection screen. A click outside closes it |
 | Close window | Hides Midway Helper in the Windows notification area, where **Exit** quits it |
 | Click an item | Shows its recipe |
 | Mouse back button | Goes back to the previous item |
