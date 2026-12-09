@@ -37,8 +37,7 @@ fn main() -> eframe::Result {
     let inner_size = if hero.is_none() {
         shop::SETUP_SIZE
     } else {
-        let recipe = if settings.recipe_panel { shop::RECIPE_WIDTH } else { 0.0 };
-        Vec2::new(shop::SHOP_WIDTH + recipe, shop::SHOP_HEIGHT)
+        Vec2::new(shop::window_width(settings.recipe_panel), shop::SHOP_HEIGHT)
     };
     // Window sizes are given before the app's zoom applies, so scale them by it here.
     // Windows has not made the app DPI-aware yet, so the height is in the same scaled

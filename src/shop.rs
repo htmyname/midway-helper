@@ -78,7 +78,12 @@ fn grid_cell(width: f32) -> (f32, Vec2) {
     (col_w, Vec2::new(cell_w, (cell_w * ICON_RATIO).round()))
 }
 
-/// Default widths of the shop and of the recipe panel beside it.
+/// The window's width in points: the shop, and the recipe panel beside it when open.
+pub fn window_width(recipe_panel: bool) -> f32 {
+    SHOP_WIDTH + if recipe_panel { RECIPE_WIDTH } else { 0.0 }
+}
+
+/// Widths of the shop and of the recipe panel beside it.
 pub const SHOP_WIDTH: f32 = 440.0;
 pub const SHOP_HEIGHT: f32 = 800.0;
 pub const RECIPE_WIDTH: f32 = 340.0;
@@ -150,10 +155,6 @@ pub struct ShopApp {
     /// Put the cursor in the search box on the next frame.
     focus_search: bool,
     first_frame: bool,
-    /// Widths of the shop and the recipe panel last frame, to resize the window by
-    /// exactly the panel when it opens or closes.
-    shop_width: f32,
-    recipe_width: f32,
     /// After a zoom change, the window's size to keep in points, so it grows or shrinks
     /// with the interface. Sent on the next frame, once the new zoom is in effect.
     resize_to: Option<Vec2>,
@@ -219,8 +220,6 @@ impl ShopApp {
             position_changed: None,
             focus_search: true,
             first_frame: true,
-            shop_width: SHOP_WIDTH,
-            recipe_width: RECIPE_WIDTH,
             resize_to: None,
             reference_px: None,
             native_ppp: 1.0,
@@ -396,7 +395,7 @@ impl ShopApp {
         if full {
             return;
         }
-        let width = self.shop_width + if self.settings.recipe_panel { self.recipe_width } else { 0.0 };
+        let width = window_width(self.settings.recipe_panel);
         let width_px = (width * ctx.pixels_per_point()).round() as i32;
         window::resize_client(frame, Some(width_px), None, self.settings.shop_side);
     }
@@ -696,7 +695,6 @@ impl ShopApp {
         let full = ui.max_rect();
         // Claim the whole panel, or egui shrinks it to what the widgets use.
         ui.expand_to_include_rect(full);
-        self.shop_width = full.width();
         let painter = ui.painter().clone();
         painter.rect_filled(full, 0.0, style::SHOP_BG);
         let mut action = None;
@@ -1394,7 +1392,7 @@ impl ShopApp {
         let mut action = None;
         egui::ScrollArea::vertical().id_salt("detail").auto_shrink(false).show(ui, |ui| {
             ui.spacing_mut().item_spacing = Vec2::new(6.0, 2.0);
-            action = self.detail_header(ui, id, item);
+            self.detail_header(ui, id, item);
             ui.add_space(10.0);
             Frame::NONE.inner_margin(egui::Margin::symmetric(14, 0)).show(ui, |ui| {
                 action = self.detail_body(ui, id, item).or(action.take());
@@ -1405,11 +1403,10 @@ impl ShopApp {
     }
 
     /// Like the top of Dota's item tooltip: icon, name and price.
-    fn detail_header(&self, ui: &mut egui::Ui, id: &str, item: &Item) -> Option<Action> {
+    fn detail_header(&self, ui: &mut egui::Ui, id: &str, item: &Item) {
         let width = ui.available_width();
-        let back = !self.history.is_empty();
         let icon_size = Vec2::new(66.0, 48.0);
-        let text_x = 14.0 + if back { 32.0 } else { 0.0 } + icon_size.x + 12.0;
+        let text_x = 14.0 + icon_size.x + 12.0;
         let name = ui.painter().layout(self.name(id).to_owned(), bold(20.0), Color32::WHITE, width - text_x - 12.0);
         let note = item.listed_cost > 0 && item.listed_cost != item.cost;
         let extra_line = note || item.unreleased;
@@ -1424,21 +1421,8 @@ impl ShopApp {
         style::gradient(painter, rect, style::TIP_HEADER_TOP, style::TIP_HEADER_BOTTOM);
         painter.hline(rect.x_range(), rect.max.y - 0.5, Stroke::new(1.0, Color32::from_rgb(52, 57, 62)));
 
-        let mut action = None;
-        let mut x = rect.min.x + 14.0;
-        if back {
-            let r = Rect::from_min_size(Pos2::new(x, rect.min.y + 14.0), Vec2::splat(24.0));
-            let response = self.square_button(ui, r, "back", false);
-            let c = r.center();
-            let chevron = [c + Vec2::new(3.0, -6.0), c + Vec2::new(-3.0, 0.0), c + Vec2::new(3.0, 6.0)];
-            painter.line_segment([chevron[0], chevron[1]], Stroke::new(2.0, style::TAB_TEXT));
-            painter.line_segment([chevron[1], chevron[2]], Stroke::new(2.0, style::TAB_TEXT));
-            if response.on_hover_text(self.t("Volver al objeto anterior", "Back to the previous item")).clicked() {
-                action = Some(Action::Back);
-            }
-            x = r.max.x + 8.0;
-        }
-        let icon = Rect::from_min_size(Pos2::new(x, rect.min.y + 14.0), icon_size);
+        // The mouse's back button still returns to the previous item.
+        let icon = Rect::from_min_size(Pos2::new(rect.min.x + 14.0, rect.min.y + 14.0), icon_size);
         self.paint_icon(painter, icon, id);
         painter.rect_stroke(icon, 2.0, Stroke::new(1.0, self.border(id)), StrokeKind::Inside);
 
@@ -1458,7 +1442,6 @@ impl ShopApp {
             let text = format!("{} {}", self.t("El archivo del juego dice", "The game file says"), item.listed_cost);
             painter.text(below, Align2::LEFT_TOP, text, regular(12.0), style::HINT);
         }
-        action
     }
 
     fn detail_body(&self, ui: &mut egui::Ui, id: &str, item: &Item) -> Option<Action> {
@@ -1720,8 +1703,7 @@ impl eframe::App for ShopApp {
             let size = if needs_setup {
                 Vec2::new(SETUP_SIZE.x, SETUP_SIZE.y.min(self.height_limit(ctx)))
             } else {
-                let recipe = if self.settings.recipe_panel { self.recipe_width } else { 0.0 };
-                Vec2::new(self.shop_width + recipe, self.shop_height(ctx))
+                Vec2::new(window_width(self.settings.recipe_panel), self.shop_height(ctx))
             };
             self.requested_height = Some(size.y);
             self.resize_to = None;
@@ -1844,15 +1826,15 @@ impl eframe::App for ShopApp {
                 Side::Right => egui::Panel::right("shop"),
                 Side::Left => egui::Panel::left("shop"),
             };
+            // Fixed widths: dragging the line between the two panels would squeeze one of
+            // them, and the window itself is sized by the app.
             panel
-                .resizable(true)
-                .default_size(SHOP_WIDTH)
-                .size_range(400.0..=860.0)
+                .resizable(false)
+                .exact_size(SHOP_WIDTH)
                 .show_separator_line(false)
                 .frame(Frame::NONE.fill(style::SHOP_BG))
                 .show(ui, |ui| action = self.shop(ui));
             egui::CentralPanel::default().frame(Frame::NONE.fill(style::TIP_BODY)).show(ui, |ui| {
-                self.recipe_width = ui.max_rect().width();
                 action = self.detail(ui).or(action.take());
             });
         } else {
