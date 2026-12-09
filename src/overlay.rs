@@ -10,7 +10,7 @@ use windows_sys::Win32::{
         OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
     },
     UI::{
-        Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON},
+        Input::KeyboardAndMouse::{GetAsyncKeyState, VK_ESCAPE, VK_LBUTTON, VK_RBUTTON},
         Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass},
         WindowsAndMessaging::*,
     },
@@ -52,6 +52,8 @@ struct State {
     down: bool,
     /// Whether the primary mouse button was down at the last poll.
     clicking: bool,
+    /// Whether Esc was down at the last poll.
+    escaping: bool,
     shown: bool,
     placement: Option<Placement>,
 }
@@ -210,11 +212,13 @@ impl NativeOverlay {
                     state.key = self.key.virtual_key(thread);
                     state.down = key_down(state.key);
                     state.clicking = key_down(i32::from(primary_button()));
+                    state.escaping = key_down(i32::from(VK_ESCAPE));
                 }
             }
         } else {
             let button = primary_button();
             let click = new_press(&mut state.clicking, key_down(i32::from(button)));
+            let escape = new_press(&mut state.escaping, key_down(i32::from(VK_ESCAPE)));
             if state.key != 0 && new_press(&mut state.down, key_down(state.key)) {
                 if state.shown {
                     self.hide();
@@ -222,8 +226,11 @@ impl NativeOverlay {
                 } else {
                     state.shown = self.show(state.game);
                 }
-            } else if click && state.shown && state.key != i32::from(button) && !self.cursor_over() {
-                // Like Dota's shop, a click anywhere else in the game closes the panel.
+            } else if state.shown
+                && ((click && state.key != i32::from(button) && !self.cursor_over())
+                    || (escape && state.key != i32::from(VK_ESCAPE)))
+            {
+                // Like Dota's shop, a click anywhere else in the game or Esc closes the panel.
                 self.hide();
                 state.shown = false;
             }

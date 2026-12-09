@@ -41,7 +41,7 @@ new versions on GitHub with **Watch › Custom › Releases**.
   detects your hero in Dota; without a hero, every antique shows. The gear menu switches
   to all antiques.
 - **Overlay over Dota:** your Dota shop key shows and hides the shop over the game, and a
-  click outside it hides it, as with Dota's shop. Or keep it as a normal window, on a
+  click outside it or Esc hides it, as with Dota's shop. Or keep it as a normal window, on a
   second screen for example.
 - **Works without Dota:** browse the shop and every recipe while Dota is closed.
 - **Spanish and English**, with Dota's official item names in each language.
@@ -115,7 +115,7 @@ Overlay mode is enabled by default. Run Dota in **Borderless Window** mode (Opti
 Video): in exclusive fullscreen nothing can show over the game, and the app says so on the
 connection screen, under the items and in the gear menu.
 Press your Dota shop key once to show Midway Helper and again to hide it. As with Dota's
-shop, a left click anywhere outside the panel also hides it. Dota keeps keyboard focus
+shop, a left click anywhere outside the panel or Esc also hides it. Dota keeps keyboard focus
 while you click recipes. Switching away from Dota hides the panel.
 To return to a normal window, open the gear menu while the overlay is visible and turn
 it off.
