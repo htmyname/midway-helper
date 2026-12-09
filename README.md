@@ -43,6 +43,9 @@ new versions on GitHub with **Watch › Custom › Releases**.
 - **Overlay over Dota:** your Dota shop key shows and hides the shop over the game, and a
   click outside it or Esc hides it, as with Dota's shop. Or keep it as a normal window, on a
   second screen for example.
+- **Only in the event:** in turbo, normal, ranked and custom games the helper does not
+  detect your hero and your shop key does not open it; the connection screen says the
+  match is not the event. You can still browse the shop there.
 - **Works without Dota:** browse the shop and every recipe while Dota is closed.
 - **Spanish and English**, with Dota's official item names in each language.
 - Uses Dota's font (Radiance), loaded from your Dota install; it is not shipped with the app.
@@ -88,7 +91,9 @@ The recipe panel starts collapsed by default.
    whether Dota is open and whether its launch options include GSI.
 2. In Steam, open **Dota 2 → Properties → General → Launch Options**, add
    `-gamestateintegration`, and restart Dota.
-3. Enter a match and pick your hero. The shop opens once Dota reports your hero.
+3. Enter a Midway of Madness match and pick your hero. The shop opens once Dota reports
+   your hero. Dota names the mode it is running; only the event's (its `dark_carnival`
+   folder) counts.
    **My hero's only** in the gear menu (on by default) then filters the antiques.
 
 The connection screen always says what is missing, such as Dota not running. **Browse

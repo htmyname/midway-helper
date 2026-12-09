@@ -22,10 +22,15 @@ const MAX_BODY: u64 = 64 * 1024;
 const EXPIRY: Duration = Duration::from_secs(20);
 const CONFIG_NAME: &str = "gamestate_integration_midway_helper.cfg";
 const CONFIG: &str = include_str!("../tools/gamestate_integration_midway_helper.cfg");
+/// The folder under `dota_addons` that Dota loads the Midway of Madness event from.
+const EVENT_ADDON: &str = "dark_carnival";
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct LiveGame {
     pub hero: String,
+    /// Whether the match is the Midway of Madness event. The helper only works there:
+    /// turbo, normal, ranked and custom games get nothing from it.
+    pub event: bool,
 }
 
 #[derive(Deserialize)]
@@ -41,10 +46,12 @@ struct Provider {
     appid: u32,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 struct Map {
     #[serde(alias = "gamestate")]
     game_state: Option<String>,
+    /// The custom game's folder. Empty in turbo, normal and ranked matches.
+    customgamename: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -59,10 +66,11 @@ struct Hero {
 
 impl Packet {
     fn live_game(self) -> Option<LiveGame> {
+        let map = self.map.unwrap_or_default();
         // Spectator packets are grouped by team and don't have a local playing hero.
         if self.player?.activity.as_deref() != Some("playing")
             || matches!(
-                self.map.and_then(|map| map.game_state).as_deref(),
+                map.game_state.as_deref(),
                 Some("DOTA_GAMERULES_STATE_POST_GAME" | "DOTA_GAMERULES_STATE_DISCONNECT")
             )
         {
@@ -77,8 +85,19 @@ impl Packet {
         }
         // The items Dota also sends (the configuration asks for them, and stays as it was
         // so existing installs keep matching) are not used: the game shows them already.
-        Some(LiveGame { hero })
+        let event = map.customgamename.as_deref().is_some_and(is_event);
+        Some(LiveGame { hero, event })
     }
+}
+
+/// Dota names the custom game by its folder, like
+/// `C:\...\dota 2 beta\game\dota_addons\dark_carnival` for the event.
+fn is_event(custom_game: &str) -> bool {
+    custom_game
+        .trim_end_matches(['\\', '/'])
+        .rsplit(['\\', '/'])
+        .next()
+        .is_some_and(|folder| folder.eq_ignore_ascii_case(EVENT_ADDON))
 }
 
 #[derive(Clone, Default)]
@@ -94,13 +113,15 @@ pub struct Listener {
 }
 
 impl Listener {
-    pub fn start(ctx: &egui::Context, port: u16) -> io::Result<Self> {
+    /// `outside_event` follows whether Dota is in a match that is not the event, for the
+    /// overlay, which runs while the window is hidden and draws no frames.
+    pub fn start(ctx: &egui::Context, port: u16, outside_event: Arc<AtomicBool>) -> io::Result<Self> {
         let address = std::net::TcpListener::bind(("127.0.0.1", port))?;
         let server = Server::from_listener(address, None).map_err(io::Error::other)?;
-        Self::serve(server, ctx.clone())
+        Self::serve(server, ctx.clone(), outside_event)
     }
 
-    fn serve(server: Server, ctx: egui::Context) -> io::Result<Self> {
+    fn serve(server: Server, ctx: egui::Context, outside_event: Arc<AtomicBool>) -> io::Result<Self> {
         let current = Arc::new(Mutex::new(Snapshot::default()));
         let state = Arc::downgrade(&current);
         let running = Arc::new(AtomicBool::new(true));
@@ -115,7 +136,7 @@ impl Listener {
                         Err(_) => {
                             alive.store(false, Ordering::Relaxed);
                             if let Some(state) = state.upgrade() {
-                                update(&state, false, None, &ctx);
+                                update(&state, false, None, &ctx, &outside_event);
                             }
                             break;
                         }
@@ -124,9 +145,9 @@ impl Listener {
                     let Some(state) = state.upgrade() else { break };
                     if let Some(game) = snapshot {
                         last_packet = Instant::now();
-                        update(&state, true, game, &ctx);
+                        update(&state, true, game, &ctx, &outside_event);
                     } else if last_packet.elapsed() >= EXPIRY {
-                        update(&state, false, None, &ctx);
+                        update(&state, false, None, &ctx, &outside_event);
                     }
                 }
             })?;
@@ -143,7 +164,14 @@ impl Listener {
     }
 }
 
-fn update(state: &Mutex<Snapshot>, connected: bool, game: Option<LiveGame>, ctx: &egui::Context) {
+fn update(
+    state: &Mutex<Snapshot>,
+    connected: bool,
+    game: Option<LiveGame>,
+    ctx: &egui::Context,
+    outside_event: &AtomicBool,
+) {
+    outside_event.store(game.as_ref().is_some_and(|game| !game.event), Ordering::Relaxed);
     let mut current = state.lock().unwrap();
     if current.connected != connected || current.game.as_deref() != game.as_ref() {
         *current = Snapshot {
@@ -308,14 +336,15 @@ mod tests {
     fn handles_live_updates_and_clears_the_hero_when_the_match_ends() {
         let server = Server::http(("127.0.0.1", 0)).unwrap();
         let address = server.server_addr().to_ip().unwrap();
-        let listener = Listener::serve(server, egui::Context::default()).unwrap();
+        let outside_event = Arc::new(AtomicBool::new(false));
+        let listener = Listener::serve(server, egui::Context::default(), Arc::clone(&outside_event)).unwrap();
         assert!(
             post(
                 address,
                 "/gsi",
                 r#"{
             "provider":{"appid":570},
-            "map":{"game_state":"DOTA_GAMERULES_STATE_GAME_IN_PROGRESS"},
+            "map":{"game_state":"DOTA_GAMERULES_STATE_GAME_IN_PROGRESS","customgamename":"C:\\dota 2 beta\\game\\dota_addons\\dark_carnival"},
             "player":{"activity":"playing"},
             "hero":{"name":"npc_dota_hero_hoodwink"},
             "items":{
@@ -333,7 +362,8 @@ mod tests {
             )
             .starts_with("HTTP/1.1 200")
         );
-        wait_for(&listener, |game| game.is_some_and(|game| game.hero == "npc_dota_hero_hoodwink"));
+        wait_for(&listener, |game| game.is_some_and(|game| game.hero == "npc_dota_hero_hoodwink" && game.event));
+        assert!(!outside_event.load(Ordering::Relaxed));
 
         assert!(
             post(
@@ -341,6 +371,7 @@ mod tests {
                 "/gsi",
                 r#"{
             "provider":{"appid":570},
+            "map":{"game_state":"DOTA_GAMERULES_STATE_GAME_IN_PROGRESS","customgamename":""},
             "player":{"activity":"playing"},
             "hero":{"name":"npc_dota_hero_techies"},
             "items":{}
@@ -348,7 +379,8 @@ mod tests {
             )
             .starts_with("HTTP/1.1 200")
         );
-        wait_for(&listener, |game| game.is_some_and(|game| game.hero == "npc_dota_hero_techies"));
+        wait_for(&listener, |game| game.is_some_and(|game| game.hero == "npc_dota_hero_techies" && !game.event));
+        assert!(outside_event.load(Ordering::Relaxed));
         assert!(
             post(
                 address,
@@ -364,6 +396,27 @@ mod tests {
         );
         wait_for(&listener, |game| game.is_none());
         assert!(listener.snapshot().connected);
+        assert!(!outside_event.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn only_the_events_folder_counts_as_the_event() {
+        let event = |map: &str| {
+            let packet: Packet = serde_json::from_str(&format!(
+                r#"{{"provider":{{"appid":570}},"player":{{"activity":"playing"}},"map":{map},"hero":{{"name":"npc_dota_hero_axe"}}}}"#
+            ))
+            .unwrap();
+            packet.live_game().unwrap().event
+        };
+        // As Dota sent it in an event match.
+        assert!(event(r#"{"name":"camp","customgamename":"C:\\Program Files (x86)\\Steam\\steamapps\\common\\dota 2 beta\\game\\dota_addons\\dark_carnival"}"#));
+        assert!(event(r#"{"customgamename":"D:/SteamLibrary/dota 2 beta/game/dota_addons/Dark_Carnival/"}"#));
+        // Turbo, normal and ranked send no custom game; custom games send their own folder.
+        assert!(!event(r#"{"name":"start","customgamename":""}"#));
+        assert!(!event(r#"{"name":"start"}"#));
+        assert!(!event("null"));
+        assert!(!event(r#"{"customgamename":"C:\\Steam\\steamapps\\workshop\\content\\570\\1234567"}"#));
+        assert!(!event(r#"{"customgamename":"C:\\dota 2 beta\\game\\dota_addons\\dark_carnival_tools"}"#));
     }
 
     #[test]

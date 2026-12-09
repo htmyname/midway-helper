@@ -28,6 +28,8 @@ pub struct Connection<'a> {
     pub port: u16,
     pub configuration: &'a io::Result<bool>,
     pub connected: bool,
+    /// Dota is in a turbo, normal, ranked or custom match, where the helper does nothing.
+    pub outside_event: bool,
     pub dota: Status,
     /// Dota runs in exclusive fullscreen while the overlay is on, so it cannot show.
     pub fullscreen: bool,
@@ -99,6 +101,8 @@ pub fn title(lang: Lang, connection: &Connection) -> &'static str {
     let t = |es, en| if lang == Lang::Es { es } else { en };
     if connection.listener_error.is_some() {
         t("La conexión con Dota está bloqueada", "The connection to Dota is blocked")
+    } else if connection.connected && connection.outside_event {
+        t("Esta partida no es del evento", "This match is not the event")
     } else if connection.connected {
         t("Elige tu héroe en Dota", "Choose your hero in Dota")
     } else if matches!(connection.configuration, Ok(true)) {
@@ -147,6 +151,12 @@ fn steps(ui: &mut Ui, lang: Lang, connection: &Connection) -> Option<Action> {
                 .font(style::regular(14.0)).color(style::GOLD)).on_hover_text(error.to_string());
         }
         return action;
+    }
+    if connection.connected && connection.outside_event {
+        ui.label(RichText::new(t("Midway Helper solo funciona en partidas de la Calle de la Locura (Midway of Madness). En turbo, normal, ranked o mapas custom no detecta tu héroe ni se abre con la tecla de la tienda.",
+            "Midway Helper only works in Midway of Madness matches. In turbo, normal, ranked or custom games it does not detect your hero or open with the shop key."))
+            .font(style::regular(16.0)).color(style::HEADER));
+        return None;
     }
     if connection.connected {
         ui.label(RichText::new(t("Dota ya está conectado. Entra a una partida y selecciona tu héroe para abrir la tienda.",

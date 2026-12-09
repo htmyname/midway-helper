@@ -3,7 +3,12 @@
 //! style of Dota's item tooltip unfolds the whole recipe, down to the basic items; like
 //! Dota's guide panel, a « button opens and closes it.
 
-use std::{collections::{HashMap, HashSet}, io, time::{Duration, Instant}};
+use std::{
+    collections::{HashMap, HashSet},
+    io,
+    sync::{Arc, atomic::AtomicBool},
+    time::{Duration, Instant},
+};
 
 use eframe::egui::{
     self, Align2, Color32, CornerRadius, FontId, Frame, Id, Painter, PointerButton, Pos2, Rect, Response,
@@ -168,6 +173,9 @@ pub struct ShopApp {
     gsi_config: io::Result<bool>,
     dota: crate::dota_status::Monitor,
     live: gsi::Snapshot,
+    /// Whether Dota is in a match that is not the event, shared with the GSI listener and
+    /// the overlay.
+    outside_event: Arc<AtomicBool>,
     /// The shop is open without a hero: chosen on the connection screen, or kept after a
     /// match ends so the shop does not turn back into the connection screen.
     browsing: bool,
@@ -219,6 +227,7 @@ impl ShopApp {
         let selected = selected.filter(|id| db.items.contains_key(id));
         let gsi_configured = gsi::configured_port();
         let gsi_port = gsi_configured.unwrap_or(gsi::PORT);
+        let outside_event = Arc::new(AtomicBool::new(false));
         Self {
             icons: load_icons(&cc.egui_ctx),
             db,
@@ -233,12 +242,13 @@ impl ShopApp {
             overlay_failed: false,
             tray: None,
             manual_hero: hero.clone(),
-            gsi: gsi::Listener::start(&cc.egui_ctx, gsi_port),
+            gsi: gsi::Listener::start(&cc.egui_ctx, gsi_port, Arc::clone(&outside_event)),
             gsi_port,
             gsi_retry_at: Instant::now() + GSI_RETRY_DELAY,
             gsi_config: Ok(gsi_configured.is_some()),
             dota: crate::dota_status::Monitor::start(&cc.egui_ctx),
             live: gsi::Snapshot::default(),
+            outside_event,
             browsing: false,
             // main sizes the first window for the connection screen unless --hero is given.
             setup_shown: hero.is_none(),
@@ -293,8 +303,23 @@ impl ShopApp {
     }
 
     fn my_hero(&self) -> Option<&Hero> {
-        let id = self.live.game.as_ref().map(|game| game.hero.as_str()).or(self.manual_hero.as_deref())?;
+        let id = self.event_game().map(|game| game.hero.as_str()).or(self.manual_hero.as_deref())?;
         self.db.heroes.get(id)
+    }
+
+    /// The match Dota reports, if it is the event's: the helper does nothing in turbo,
+    /// normal, ranked or custom games.
+    fn event_game(&self) -> Option<&gsi::LiveGame> {
+        self.live.game.as_deref().filter(|game| game.event)
+    }
+
+    /// Dota reports a match that is not the event's.
+    fn outside_event(&self) -> bool {
+        self.live.game.as_ref().is_some_and(|game| !game.event)
+    }
+
+    fn start_gsi(&self, ctx: &egui::Context, port: u16) -> io::Result<gsi::Listener> {
+        gsi::Listener::start(ctx, port, Arc::clone(&self.outside_event))
     }
 
     fn visible_items<'a>(&self, ids: &'a [String]) -> Vec<&'a String> {
@@ -459,7 +484,7 @@ impl ShopApp {
     }
 
     fn needs_setup(&self) -> bool {
-        self.live.game.is_none() && self.manual_hero.is_none() && !self.browsing
+        self.event_game().is_none() && self.manual_hero.is_none() && !self.browsing
     }
 
     fn connection(&self) -> setup::Connection<'_> {
@@ -468,6 +493,7 @@ impl ShopApp {
             port: self.gsi_port,
             configuration: &self.gsi_config,
             connected: self.live.connected,
+            outside_event: self.outside_event(),
             dota: self.dota.status(),
             fullscreen: self.overlay_blocked(),
             update: self.update_available(),
@@ -528,7 +554,7 @@ impl ShopApp {
 
     fn start_overlay(&mut self, ctx: &egui::Context, frame: &eframe::Frame) {
         let Some(key) = self.overlay_key else { return };
-        match crate::overlay::Overlay::start(frame, key, self.settings.shop_side) {
+        match crate::overlay::Overlay::start(frame, key, self.settings.shop_side, Arc::clone(&self.outside_event)) {
             Ok(overlay) => {
                 self.overlay = Some(overlay);
                 ctx.send_viewport_cmd(ViewportCommand::Decorations(false));
@@ -1274,7 +1300,7 @@ impl ShopApp {
     /// is missing to connect to Dota, with a link back to the connection screen.
     fn status_line(&self, ui: &egui::Ui, rect: Rect, margin: f32) -> Option<Action> {
         let painter = ui.painter();
-        if self.live.game.is_some() || self.manual_hero.is_some() {
+        if self.event_game().is_some() || self.manual_hero.is_some() {
             // With a hero, the most useful thing this line can say, in order.
             if self.overlay_blocked() {
                 let text = setup::fullscreen_warning(self.settings.lang);
@@ -1934,16 +1960,16 @@ impl eframe::App for ShopApp {
         if self.gsi.is_err() {
             let now = Instant::now();
             if now >= self.gsi_retry_at {
-                self.gsi = gsi::Listener::start(ctx, self.gsi_port);
+                self.gsi = self.start_gsi(ctx, self.gsi_port);
                 self.gsi_retry_at = now + GSI_RETRY_DELAY;
             }
             if self.gsi.is_err() {
                 ctx.request_repaint_after(self.gsi_retry_at.saturating_duration_since(now));
             }
         }
-        let had_game = self.live.game.is_some();
+        let had_game = self.event_game().is_some();
         self.live = self.gsi.as_ref().map_or_else(|_| gsi::Snapshot::default(), gsi::Listener::snapshot);
-        if had_game && self.live.game.is_none() {
+        if had_game && self.event_game().is_none() {
             // After a match the shop stays open; its status line says Dota's state.
             self.browsing = true;
         }
@@ -1981,9 +2007,10 @@ impl eframe::App for ShopApp {
         }
         if !ctx.input(|i| i.viewport().close_requested()) {
             // The shop key is armed once a hero is known, not when browsing without one.
-            let hero_known = self.live.game.is_some() || self.manual_hero.is_some();
+            let hero_known = self.event_game().is_some() || self.manual_hero.is_some();
             if self.settings.overlay_mode && !self.overlay_failed && self.overlay.is_none()
                 && hero_known
+                && !self.outside_event()
                 && !tray_hidden
             {
                 self.start_overlay(ctx, frame);
@@ -2048,12 +2075,12 @@ impl eframe::App for ShopApp {
                 Some(setup::Action::Download(version)) => crate::updates::open_in_browser(&version.url()),
                 Some(setup::Action::Install) => self.gsi_config = gsi::install_config(self.gsi_port).map(|()| true),
                 Some(setup::Action::Retry) => {
-                    self.gsi = gsi::Listener::start(&ctx, self.gsi_port);
+                    self.gsi = self.start_gsi(&ctx, self.gsi_port);
                     self.gsi_retry_at = Instant::now() + GSI_RETRY_DELAY;
                 }
                 Some(setup::Action::SwitchPort) => {
                     let port = if self.gsi_port == gsi::PORT { gsi::ALTERNATE_PORT } else { gsi::PORT };
-                    match gsi::Listener::start(&ctx, port).and_then(|listener| {
+                    match self.start_gsi(&ctx, port).and_then(|listener| {
                         gsi::install_config(port).map(|()| listener)
                     }) {
                         Ok(listener) => {

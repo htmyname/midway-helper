@@ -1,6 +1,14 @@
 //! Shows the existing shop over Dota using the helper's own Win32 window.
 
-use std::{cell::Cell, io, path::Path};
+use std::{
+    cell::Cell,
+    io,
+    path::Path,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+};
 
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows_sys::Win32::{
@@ -38,6 +46,8 @@ struct NativeOverlay {
     state: Cell<State>,
     /// Set when the panel hides, until the app reads it to close its open menus.
     hidden: Cell<bool>,
+    /// Set while Dota is in a match that is not the event: the shop key then does nothing.
+    outside_event: Arc<AtomicBool>,
 }
 
 #[derive(Clone, Copy)]
@@ -61,15 +71,25 @@ struct State {
 }
 
 impl Overlay {
-    pub fn start(frame: &eframe::Frame, key: ShopKey, side: Side) -> io::Result<Self> {
+    pub fn start(
+        frame: &eframe::Frame,
+        key: ShopKey,
+        side: Side,
+        outside_event: Arc<AtomicBool>,
+    ) -> io::Result<Self> {
         let handle = frame.window_handle().map_err(io::Error::other)?;
         let RawWindowHandle::Win32(handle) = handle.as_raw() else {
             return Err(io::Error::other("The overlay requires a Win32 window"));
         };
-        Self::attach(handle.hwnd.get(), key, side)
+        Self::attach(handle.hwnd.get(), key, side, outside_event)
     }
 
-    fn attach(window: HWND, key: ShopKey, side: Side) -> io::Result<Self> {
+    fn attach(
+        window: HWND,
+        key: ShopKey,
+        side: Side,
+        outside_event: Arc<AtomicBool>,
+    ) -> io::Result<Self> {
         let overlay = Self(Box::new(NativeOverlay {
             window: Cell::new(window),
             key,
@@ -77,6 +97,7 @@ impl Overlay {
             position: Cell::new(None),
             state: Cell::new(State::default()),
             hidden: Cell::new(false),
+            outside_event,
         }));
         // SAFETY: this runs on the helper's UI thread. The box stays at the same address
         // until the subclass is removed. The timer runs on that thread, even while hidden.
@@ -228,7 +249,14 @@ impl NativeOverlay {
             let button = primary_button();
             let click = new_press(&mut state.clicking, key_down(i32::from(button)));
             let escape = new_press(&mut state.escaping, key_down(i32::from(VK_ESCAPE)));
-            if state.key != 0 && new_press(&mut state.down, key_down(state.key)) {
+            let pressed = state.key != 0 && new_press(&mut state.down, key_down(state.key));
+            if self.outside_event.load(Ordering::Relaxed) {
+                // Turbo, normal, ranked and custom games: the helper stays out of the way.
+                if state.shown {
+                    self.hide();
+                    state.shown = false;
+                }
+            } else if pressed {
                 if state.shown {
                     self.hide();
                     state.shown = false;
@@ -466,7 +494,7 @@ mod tests {
     fn native_overlay_shows_and_accepts_clicks_without_activation() {
         let game = TestWindow::offscreen(WS_EX_TOOLWINDOW, 1280, 720);
         let window = TestWindow::offscreen(WS_EX_APPWINDOW, 640, 600);
-        let overlay = Overlay::attach(window.0, ShopKey::Virtual(VK_F4), Side::Right).unwrap();
+        let overlay = Overlay::attach(window.0, ShopKey::Virtual(VK_F4), Side::Right, Arc::default()).unwrap();
         overlay.0.state.set(State {
             game: game.0,
             placement: Some(Placement {
