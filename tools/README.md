@@ -10,7 +10,8 @@ Run it again after every Dota patch.
   Antiques carry `"IsAntique" "1"`.
 - **The mode's item pool** is `npc_items_levels_override.txt` in the same folder: it lists
   every item the mode scales. An antique counts only if it is in this pool and has a recipe,
-  which gives the 27 the game's "build all antiques" achievement counts. The other items
+  which gives 31 since the December 9 2026 update (the game's achievement now asks for 22
+  different ones; before, it asked for all 27). The other items
   flagged `IsAntique` are old neutral items with no recipe, plus Imp Claw (obsolete) and
   Grove Bow (has a recipe but is outside the pool).
 - **Each hero's item pool** is `scripts/dark_carnival_game_mode_item_pool.vdata_c` in the
@@ -19,6 +20,10 @@ Run it again after every Dota patch.
   of a hero's abilities (`DarkCarnivalTomeLinkedAbility` in the event's item scripts), and is
   given to that hero when it takes the tome as a part, carries all of the tome's values, or
   its tooltip names the tome's ability or the hero.
+- **The event's own strings** (its item names, tooltips and lore) are in the event's
+  folder too, in `resource/addon_{english,latam}.txt`, since the December 9 2026 update.
+  Items the heroes' pools name but the mode does not scale (Starforge) are taken from the
+  pools.
 - **Base items, names and icons** are packed in `game/dota/pak01_dir.vpk` and must be
   extracted first, as below.
 - **The shop's tabs and categories** come from `scripts/shops.txt` in the same VPK, with
@@ -52,7 +57,7 @@ Each item, keyed by its game id (`item_dc_trident`):
 | `cost` | total price, from the parts and scrolls all the way down |
 | `listed_cost` | the `ItemCost` in the files; for six antiques it differs from `cost` |
 | `icon` | path under `data/`, or `null` (four Techies items have no icon in the game files) |
-| `antique` | one of the 27 craftable antiques |
+| `antique` | one of the 31 craftable antiques |
 | `unreleased` | an event item with no image anywhere in the game files (Techies' four): not out yet |
 | `recipes` | each way to build it: `components`, `scroll_cost` (0 means it combines on its own), `build_cost` |
 | `used_in` | items this one is a part of |
@@ -62,7 +67,7 @@ Besides the items, the file holds:
 - `shop`: the tabs in order (`basics`, `upgrades`, `antiques`), each with its categories
   and their item ids in the game's order. Basics and Upgrades are Dota's own categories
   limited to the mode's items; Dagon 2-5 sit after Dagon, and the few items Dota's shop does
-  not list go to "Others". The third tab, shown as "Event" ("Evento"), splits into the 21
+  not list go to "Others". The third tab, shown as "Event" ("Evento"), splits into the 25
   final antiques, the 6 that are parts of other items, and the event's other items.
 - `heroes`: keyed by the game's hero name (`npc_dota_hero_hoodwink`), each hero's name in
   both languages and the items it can get: its pool, its hero items, the event items that no

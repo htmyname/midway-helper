@@ -158,7 +158,9 @@ mod tests {
     #[test]
     fn heroes_get_their_own_items_and_every_part() {
         let db = Db::load();
-        assert_eq!(db.heroes.len(), 29);
+        // Bex & Bogg and Dawnbreaker joined the mode on December 9 2026.
+        assert_eq!(db.heroes.len(), 31);
+        assert!(db.heroes["npc_dota_hero_bex"].items.contains("item_dc_apex"));
         let hoodwink = &db.heroes["npc_dota_hero_hoodwink"];
         assert!(hoodwink.items.contains("item_dc_bandits_arbalest"));
         assert!(!hoodwink.items.contains("item_dc_cluster_bomb"), "a Techies item");

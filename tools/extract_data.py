@@ -425,10 +425,15 @@ def main():
                 items[item_id] = merged
 
     loc = EXTRACTED / "resource" / "localization"
-    names_en = load_tokens(*(loc / f"{f}_english.txt" for f in ("abilities", "items", "dark_carnival_game_mode")))
-    names_es = load_tokens(*(loc / f"{f}_latam.txt" for f in ("abilities", "items", "dark_carnival_game_mode")))
-    ui_en = load_tokens(loc / "dota_english.txt", loc / "dark_carnival_game_mode_english.txt")
-    ui_es = load_tokens(loc / "dota_latam.txt", loc / "dark_carnival_game_mode_latam.txt")
+    # Since the December 9 2026 update, the event's own strings (its item names, tooltips
+    # and lore) live in the event's folder, read in place like its scripts.
+    event_loc = args.dota / "game" / "dota_addons" / "dark_carnival" / "resource"
+    names_en = load_tokens(*(loc / f"{f}_english.txt" for f in ("abilities", "items", "dark_carnival_game_mode")),
+                           event_loc / "addon_english.txt")
+    names_es = load_tokens(*(loc / f"{f}_latam.txt" for f in ("abilities", "items", "dark_carnival_game_mode")),
+                           event_loc / "addon_latam.txt")
+    ui_en = load_tokens(loc / "dota_english.txt", loc / "dark_carnival_game_mode_english.txt", event_loc / "addon_english.txt")
+    ui_es = load_tokens(loc / "dota_latam.txt", loc / "dark_carnival_game_mode_latam.txt", event_loc / "addon_latam.txt")
 
     def text(key, fallback):
         """A string of the game's own interface, in both languages."""
@@ -451,9 +456,13 @@ def main():
             )
 
     # The levels file lists every item the mode scales, which is the mode's item
-    # pool. Take those plus every part needed to build them. Augments, souvenirs
-    # and pickups live in the event files too, but they are not shop items.
-    wanted = set(in_mode)
+    # pool. The heroes' pools add a few the mode does not scale (Starforge, since the
+    # December 9 2026 update); Aghanim's Shard is not built from anything, and stays
+    # out as before. Take those plus every part needed to build them. Augments,
+    # souvenirs and pickups live in the event files too, but they are not shop items.
+    pools = hero_pools(EXTRACTED / "scripts" / "dark_carnival_game_mode_item_pool.vdata")
+    pooled = set().union(*pools.values())
+    wanted = set(in_mode) | {i for i in pooled if i in items and i != "item_aghanims_shard"}
     stack = list(wanted)
     while stack:
         for alt in recipes.get(stack.pop(), []):
@@ -549,9 +558,7 @@ def main():
     # that no pool names, and every part needed to build those. Parts that no pool
     # names (the antiques that go into other antiques) come only with what needs them.
     hero_list = kv.load(event_npc / "herolist.txt")["CustomHeroList"]
-    pools = hero_pools(EXTRACTED / "scripts" / "dark_carnival_game_mode_item_pool.vdata")
     owners = hero_items(items, event, recipes, used_in, out_items, list(hero_list), names_en)
-    pooled = set().union(*pools.values())
     shared = {
         i
         for i in out_items

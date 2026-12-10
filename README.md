@@ -27,7 +27,7 @@ new versions on GitHub with **Watch › Custom › Releases**.
 
 - **A shop like Dota's:** search box, the Basics and Upgrades tabs with Dota's own
   categories (only the items that exist in the mode), and an **Event** tab in place of
-  Neutrals with the 27 antiques and the antiques that go into other antiques. The recipe
+  Neutrals with the 31 antiques and the antiques that go into other antiques. The recipe
   tree of the selected item sits under the grid, as in the game.
 - **Item tooltips** like Dota's: hover an item to see its stat bonuses, what its abilities
   do with their cooldown and mana cost, its notes and its lore, in the game's own words
