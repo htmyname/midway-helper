@@ -108,13 +108,6 @@
       "item_mystic_staff",
       "item_ultimate_orb"
      ]
-    },
-    {
-     "name_en": "Others",
-     "name_es": "Otros",
-     "items": [
-      "item_necronomicon_3"
-     ]
     }
    ]
   },
@@ -252,14 +245,6 @@
       "item_arcane_blink",
       "item_skadi"
      ]
-    },
-    {
-     "name_en": "Others",
-     "name_es": "Otros",
-     "items": [
-      "item_broom_handle",
-      "item_vampire_fangs"
-     ]
     }
    ]
   },
@@ -304,11 +289,16 @@
      "name_es": "Mejorables",
      "items": [
       "item_dc_keen_optic",
+      "item_broom_handle",
       "item_dc_fairy_trinket",
       "item_pelt_of_the_old_wolf",
+      "item_vampire_fangs",
       "item_dc_quickening_charm",
       "item_dc_vambrace",
-      "item_dc_enchanted_quiver"
+      "item_dc_enchanted_quiver",
+      "item_necronomicon",
+      "item_necronomicon_2",
+      "item_necronomicon_3"
      ]
     },
     {
@@ -405,6 +395,8 @@
     "item_mithril_hammer",
     "item_mjollnir",
     "item_mystic_staff",
+    "item_necronomicon",
+    "item_necronomicon_2",
     "item_necronomicon_3",
     "item_necronomicon_4",
     "item_null_talisman",
@@ -451,6 +443,7 @@
    "name_en": "Axe",
    "name_es": "Axe",
    "items": [
+    "item_aether_lens",
     "item_armlet",
     "item_assault",
     "item_belt_of_strength",
@@ -481,14 +474,17 @@
     "item_dc_divine_regalia",
     "item_dc_elven_tunic",
     "item_dc_fairy_trinket",
+    "item_dc_force_boots",
     "item_dc_giants_ring",
     "item_dc_havoc_hammer",
+    "item_dc_keen_optic",
     "item_dc_minotaur_horn",
     "item_dc_paladin_sword",
     "item_dc_penta_edged_sword",
     "item_dc_quickening_charm",
     "item_dc_spell_prism",
     "item_dc_stygian_desolator",
+    "item_dc_telescope",
     "item_dc_timeless_relic",
     "item_dc_vambrace",
     "item_dc_vermillion_robe",
@@ -498,7 +494,9 @@
     "item_dragon_lance",
     "item_eagle",
     "item_echo_sabre",
+    "item_energy_booster",
     "item_fluffy_hat",
+    "item_force_staff",
     "item_gauntlets",
     "item_gloves",
     "item_harpoon",
@@ -534,6 +532,7 @@
     "item_shawl",
     "item_shivas_guard",
     "item_slippers",
+    "item_sobi_mask",
     "item_splintmail",
     "item_staff_of_wizardry",
     "item_talisman_of_evasion",
@@ -578,6 +577,7 @@
     "item_cloak",
     "item_consecrated_wraps",
     "item_crellas_crozier",
+    "item_crimson_guard",
     "item_crown",
     "item_cyclone",
     "item_dagon",
@@ -603,6 +603,7 @@
     "item_dc_trickster_cloak",
     "item_dc_trident",
     "item_dc_vambrace",
+    "item_dc_vermillion_robe",
     "item_demon_edge",
     "item_desolator",
     "item_diadem",
@@ -616,6 +617,7 @@
     "item_gloves",
     "item_guardian_greaves",
     "item_headdress",
+    "item_helm_of_iron_will",
     "item_hyperstone",
     "item_kaya",
     "item_kaya_and_sange",
@@ -625,6 +627,8 @@
     "item_meteor_hammer",
     "item_mithril_hammer",
     "item_mystic_staff",
+    "item_necronomicon",
+    "item_necronomicon_2",
     "item_necronomicon_3",
     "item_necronomicon_4",
     "item_null_talisman",
@@ -664,6 +668,7 @@
     "item_ultimate_orb",
     "item_ultimate_scepter",
     "item_vampire_fangs",
+    "item_vanguard",
     "item_veil_of_discord",
     "item_vitality_booster",
     "item_vladmir",
@@ -748,6 +753,8 @@
     "item_meteor_hammer",
     "item_mithril_hammer",
     "item_mystic_staff",
+    "item_necronomicon",
+    "item_necronomicon_2",
     "item_necronomicon_3",
     "item_necronomicon_4",
     "item_null_talisman",
@@ -862,6 +869,8 @@
     "item_meteor_hammer",
     "item_mithril_hammer",
     "item_mystic_staff",
+    "item_necronomicon",
+    "item_necronomicon_2",
     "item_necronomicon_3",
     "item_necronomicon_4",
     "item_null_talisman",
@@ -915,6 +924,7 @@
    "name_en": "Dawnbreaker",
    "name_es": "Dawnbreaker",
    "items": [
+    "item_aether_lens",
     "item_arcane_boots",
     "item_armlet",
     "item_assault",
@@ -925,6 +935,7 @@
     "item_blades_of_attack",
     "item_blight_stone",
     "item_blink",
+    "item_blitz_knuckles",
     "item_boots",
     "item_boots_of_elves",
     "item_bracer",
@@ -945,14 +956,17 @@
     "item_dc_divine_regalia",
     "item_dc_elven_tunic",
     "item_dc_fairy_trinket",
+    "item_dc_force_boots",
     "item_dc_giants_ring",
     "item_dc_havoc_hammer",
+    "item_dc_keen_optic",
     "item_dc_minotaur_horn",
     "item_dc_paladin_sword",
     "item_dc_penta_edged_sword",
     "item_dc_quickening_charm",
     "item_dc_spell_prism",
     "item_dc_stygian_desolator",
+    "item_dc_telescope",
     "item_dc_timeless_relic",
     "item_dc_vambrace",
     "item_dc_vermillion_robe",
@@ -963,7 +977,9 @@
     "item_dragon_lance",
     "item_eagle",
     "item_echo_sabre",
+    "item_energy_booster",
     "item_fluffy_hat",
+    "item_force_staff",
     "item_gauntlets",
     "item_gloves",
     "item_greater_crit",
@@ -978,6 +994,7 @@
     "item_mask_of_madness",
     "item_mekansm",
     "item_mithril_hammer",
+    "item_monkey_king_bar",
     "item_mystic_staff",
     "item_null_talisman",
     "item_ogre_axe",
@@ -1006,6 +1023,7 @@
     "item_shawl",
     "item_shivas_guard",
     "item_slippers",
+    "item_sobi_mask",
     "item_splintmail",
     "item_staff_of_wizardry",
     "item_talisman_of_evasion",
@@ -1018,6 +1036,7 @@
     "item_vladmir",
     "item_void_stone",
     "item_voodoo_mask",
+    "item_watchers_gaze",
     "item_wind_lace",
     "item_wizard_hat",
     "item_wraith_band",
@@ -1091,6 +1110,8 @@
     "item_meteor_hammer",
     "item_mithril_hammer",
     "item_mystic_staff",
+    "item_necronomicon",
+    "item_necronomicon_2",
     "item_necronomicon_3",
     "item_necronomicon_4",
     "item_null_talisman",
@@ -1140,6 +1161,7 @@
    "name_en": "Gyrocopter",
    "name_es": "Gyrocopter",
    "items": [
+    "item_aether_lens",
     "item_armlet",
     "item_belt_of_strength",
     "item_berserkers_sabatons",
@@ -1148,6 +1170,7 @@
     "item_blades_of_attack",
     "item_blight_stone",
     "item_blink",
+    "item_blitz_knuckles",
     "item_boots",
     "item_boots_of_elves",
     "item_bracer",
@@ -1167,11 +1190,13 @@
     "item_dc_elven_tunic",
     "item_dc_enchanted_quiver",
     "item_dc_fairy_trinket",
+    "item_dc_keen_optic",
     "item_dc_paladin_sword",
     "item_dc_princes_knife",
     "item_dc_quickening_charm",
     "item_dc_spell_prism",
     "item_dc_stygian_desolator",
+    "item_dc_telescope",
     "item_dc_timeless_relic",
     "item_dc_vambrace",
     "item_dc_vindicators_axe",
@@ -1202,6 +1227,7 @@
     "item_meteor_hammer",
     "item_mithril_hammer",
     "item_mjollnir",
+    "item_monkey_king_bar",
     "item_moon_shard",
     "item_mystic_staff",
     "item_null_talisman",
@@ -1243,6 +1269,7 @@
     "item_vitality_booster",
     "item_void_stone",
     "item_voodoo_mask",
+    "item_watchers_gaze",
     "item_wind_lace",
     "item_wind_waker",
     "item_wraith_band",
@@ -1329,6 +1356,8 @@
     "item_mithril_hammer",
     "item_mjollnir",
     "item_mystic_staff",
+    "item_necronomicon",
+    "item_necronomicon_2",
     "item_necronomicon_3",
     "item_necronomicon_4",
     "item_null_talisman",
@@ -1448,6 +1477,8 @@
     "item_meteor_hammer",
     "item_mithril_hammer",
     "item_mystic_staff",
+    "item_necronomicon",
+    "item_necronomicon_2",
     "item_necronomicon_3",
     "item_necronomicon_4",
     "item_null_talisman",
@@ -1567,6 +1598,8 @@
     "item_meteor_hammer",
     "item_mithril_hammer",
     "item_mystic_staff",
+    "item_necronomicon",
+    "item_necronomicon_2",
     "item_necronomicon_3",
     "item_necronomicon_4",
     "item_null_talisman",
@@ -1621,6 +1654,7 @@
    "name_en": "Kez",
    "name_es": "Kez",
    "items": [
+    "item_aether_lens",
     "item_armlet",
     "item_belt_of_strength",
     "item_berserkers_sabatons",
@@ -1646,12 +1680,15 @@
     "item_dc_apex",
     "item_dc_divine_regalia",
     "item_dc_elven_tunic",
+    "item_dc_force_boots",
+    "item_dc_keen_optic",
     "item_dc_paladin_sword",
     "item_dc_penta_edged_sword",
     "item_dc_princes_knife",
     "item_dc_quickening_charm",
     "item_dc_spell_prism",
     "item_dc_stygian_desolator",
+    "item_dc_telescope",
     "item_dc_trident",
     "item_dc_vambrace",
     "item_dc_vindicators_axe",
@@ -1664,6 +1701,7 @@
     "item_energy_booster",
     "item_falcon_blade",
     "item_fluffy_hat",
+    "item_force_staff",
     "item_gauntlets",
     "item_gloves",
     "item_greater_crit",
@@ -1735,6 +1773,7 @@
    "name_en": "Kunkka",
    "name_es": "Kunkka",
    "items": [
+    "item_aether_lens",
     "item_armlet",
     "item_assault",
     "item_belt_of_strength",
@@ -1761,14 +1800,17 @@
     "item_dc_apex",
     "item_dc_divine_regalia",
     "item_dc_fairy_trinket",
+    "item_dc_force_boots",
     "item_dc_giants_ring",
     "item_dc_havoc_hammer",
+    "item_dc_keen_optic",
     "item_dc_minotaur_horn",
     "item_dc_paladin_sword",
     "item_dc_penta_edged_sword",
     "item_dc_quickening_charm",
     "item_dc_spell_prism",
     "item_dc_stygian_desolator",
+    "item_dc_telescope",
     "item_dc_timeless_relic",
     "item_dc_vambrace",
     "item_dc_vermillion_robe",
@@ -1780,6 +1822,7 @@
     "item_echo_sabre",
     "item_energy_booster",
     "item_fluffy_hat",
+    "item_force_staff",
     "item_gauntlets",
     "item_gloves",
     "item_greater_crit",
@@ -1818,6 +1861,7 @@
     "item_skadi",
     "item_slippers",
     "item_slippers_of_the_abyss",
+    "item_sobi_mask",
     "item_soul_booster",
     "item_splintmail",
     "item_staff_of_wizardry",
@@ -1851,6 +1895,7 @@
     "item_blade_of_alacrity",
     "item_blades_of_attack",
     "item_blight_stone",
+    "item_blink",
     "item_bloodstone",
     "item_boots",
     "item_bracer",
@@ -1908,11 +1953,14 @@
     "item_meteor_hammer",
     "item_mithril_hammer",
     "item_mystic_staff",
+    "item_necronomicon",
+    "item_necronomicon_2",
     "item_necronomicon_3",
     "item_necronomicon_4",
     "item_null_talisman",
     "item_octarine_core",
     "item_ogre_axe",
+    "item_overwhelming_blink",
     "item_pavise",
     "item_pers",
     "item_phylactery",
@@ -1962,6 +2010,7 @@
    "name_en": "Legion Commander",
    "name_es": "Legion Commander",
    "items": [
+    "item_aether_lens",
     "item_armlet",
     "item_assault",
     "item_belt_of_strength",
@@ -1994,8 +2043,10 @@
     "item_dc_crusaders_sabatons",
     "item_dc_divine_regalia",
     "item_dc_elven_tunic",
+    "item_dc_force_boots",
     "item_dc_giants_ring",
     "item_dc_havoc_hammer",
+    "item_dc_keen_optic",
     "item_dc_minotaur_horn",
     "item_dc_paladin_sword",
     "item_dc_penta_edged_sword",
@@ -2003,6 +2054,7 @@
     "item_dc_quickening_charm",
     "item_dc_spell_prism",
     "item_dc_stygian_desolator",
+    "item_dc_telescope",
     "item_dc_vambrace",
     "item_dc_vermillion_robe",
     "item_dc_vindicators_axe",
@@ -2012,6 +2064,9 @@
     "item_dragon_lance",
     "item_eagle",
     "item_echo_sabre",
+    "item_energy_booster",
+    "item_fluffy_hat",
+    "item_force_staff",
     "item_gauntlets",
     "item_gloves",
     "item_greater_crit",
@@ -2051,6 +2106,7 @@
     "item_shawl",
     "item_slippers",
     "item_slippers_of_the_abyss",
+    "item_sobi_mask",
     "item_splintmail",
     "item_staff_of_wizardry",
     "item_talisman_of_evasion",
@@ -2151,6 +2207,8 @@
     "item_mjollnir",
     "item_moon_shard",
     "item_mystic_staff",
+    "item_necronomicon",
+    "item_necronomicon_2",
     "item_necronomicon_3",
     "item_necronomicon_4",
     "item_null_talisman",
@@ -2205,6 +2263,7 @@
    "name_en": "Marci",
    "name_es": "Marci",
    "items": [
+    "item_aether_lens",
     "item_armlet",
     "item_belt_of_strength",
     "item_berserkers_sabatons",
@@ -2233,7 +2292,9 @@
     "item_dc_arcanists_armor",
     "item_dc_divine_regalia",
     "item_dc_elven_tunic",
+    "item_dc_force_boots",
     "item_dc_giants_ring",
+    "item_dc_keen_optic",
     "item_dc_minotaur_horn",
     "item_dc_paladin_sword",
     "item_dc_penta_edged_sword",
@@ -2241,6 +2302,7 @@
     "item_dc_quickening_charm",
     "item_dc_spell_prism",
     "item_dc_stygian_desolator",
+    "item_dc_telescope",
     "item_dc_vambrace",
     "item_dc_vermillion_robe",
     "item_dc_vindicators_axe",
@@ -2253,6 +2315,7 @@
     "item_energy_booster",
     "item_falcon_blade",
     "item_fluffy_hat",
+    "item_force_staff",
     "item_gauntlets",
     "item_gloves",
     "item_greater_crit",
@@ -2322,6 +2385,7 @@
    "name_en": "Mars",
    "name_es": "Mars",
    "items": [
+    "item_aether_lens",
     "item_armlet",
     "item_assault",
     "item_belt_of_strength",
@@ -2352,14 +2416,17 @@
     "item_dc_divine_regalia",
     "item_dc_elven_tunic",
     "item_dc_fairy_trinket",
+    "item_dc_force_boots",
     "item_dc_giants_ring",
     "item_dc_havoc_hammer",
+    "item_dc_keen_optic",
     "item_dc_minotaur_horn",
     "item_dc_paladin_sword",
     "item_dc_penta_edged_sword",
     "item_dc_quickening_charm",
     "item_dc_spell_prism",
     "item_dc_stygian_desolator",
+    "item_dc_telescope",
     "item_dc_timeless_relic",
     "item_dc_vambrace",
     "item_dc_vermillion_robe",
@@ -2369,7 +2436,9 @@
     "item_dragon_lance",
     "item_eagle",
     "item_echo_sabre",
+    "item_energy_booster",
     "item_fluffy_hat",
+    "item_force_staff",
     "item_gauntlets",
     "item_gloves",
     "item_harpoon",
@@ -2405,6 +2474,7 @@
     "item_shawl",
     "item_shivas_guard",
     "item_slippers",
+    "item_sobi_mask",
     "item_splintmail",
     "item_staff_of_wizardry",
     "item_talisman_of_evasion",
@@ -2609,6 +2679,8 @@
     "item_mithril_hammer",
     "item_mjollnir",
     "item_mystic_staff",
+    "item_necronomicon",
+    "item_necronomicon_2",
     "item_necronomicon_3",
     "item_necronomicon_4",
     "item_null_talisman",
@@ -2730,6 +2802,8 @@
     "item_meteor_hammer",
     "item_mithril_hammer",
     "item_mystic_staff",
+    "item_necronomicon",
+    "item_necronomicon_2",
     "item_necronomicon_3",
     "item_necronomicon_4",
     "item_null_talisman",
@@ -2849,6 +2923,8 @@
     "item_meteor_hammer",
     "item_mithril_hammer",
     "item_mystic_staff",
+    "item_necronomicon",
+    "item_necronomicon_2",
     "item_necronomicon_3",
     "item_necronomicon_4",
     "item_null_talisman",
@@ -2899,11 +2975,13 @@
    "name_es": "Snapfire",
    "items": [
     "item_aether_lens",
+    "item_arcane_blink",
     "item_belt_of_strength",
     "item_black_king_bar",
     "item_blade_of_alacrity",
     "item_blades_of_attack",
     "item_blight_stone",
+    "item_blink",
     "item_bloodstone",
     "item_boots",
     "item_boots_of_elves",
@@ -2963,6 +3041,8 @@
     "item_mithril_hammer",
     "item_mjollnir",
     "item_mystic_staff",
+    "item_necronomicon",
+    "item_necronomicon_2",
     "item_necronomicon_3",
     "item_necronomicon_4",
     "item_null_talisman",
@@ -3123,6 +3203,7 @@
    "name_en": "Spirit Breaker",
    "name_es": "Spirit Breaker",
    "items": [
+    "item_aether_lens",
     "item_armlet",
     "item_assault",
     "item_belt_of_strength",
@@ -3150,14 +3231,17 @@
     "item_dc_divine_regalia",
     "item_dc_elven_tunic",
     "item_dc_fairy_trinket",
+    "item_dc_force_boots",
     "item_dc_giants_ring",
     "item_dc_havoc_hammer",
+    "item_dc_keen_optic",
     "item_dc_minotaur_horn",
     "item_dc_paladin_sword",
     "item_dc_princes_knife",
     "item_dc_quickening_charm",
     "item_dc_spell_prism",
     "item_dc_stygian_desolator",
+    "item_dc_telescope",
     "item_dc_timeless_relic",
     "item_dc_trickster_cloak",
     "item_dc_trident",
@@ -3171,6 +3255,7 @@
     "item_energy_booster",
     "item_falcon_blade",
     "item_fluffy_hat",
+    "item_force_staff",
     "item_gauntlets",
     "item_glimmer_cape",
     "item_gloves",
@@ -3314,6 +3399,8 @@
     "item_meteor_hammer",
     "item_mithril_hammer",
     "item_mystic_staff",
+    "item_necronomicon",
+    "item_necronomicon_2",
     "item_necronomicon_3",
     "item_necronomicon_4",
     "item_null_talisman",
@@ -3366,6 +3453,7 @@
    "name_en": "Troll Warlord",
    "name_es": "Troll Warlord",
    "items": [
+    "item_aether_lens",
     "item_armlet",
     "item_belt_of_strength",
     "item_berserkers_sabatons",
@@ -3385,6 +3473,7 @@
     "item_chainmail",
     "item_circlet",
     "item_claymore",
+    "item_cloak",
     "item_cyclone",
     "item_dark_carnival_unwavering_condition",
     "item_dc_apex",
@@ -3392,12 +3481,16 @@
     "item_dc_divine_regalia",
     "item_dc_elven_tunic",
     "item_dc_enchanted_quiver",
+    "item_dc_force_boots",
     "item_dc_giants_ring",
+    "item_dc_keen_optic",
     "item_dc_paladin_sword",
     "item_dc_penta_edged_sword",
+    "item_dc_princes_knife",
     "item_dc_quickening_charm",
     "item_dc_spell_prism",
     "item_dc_stygian_desolator",
+    "item_dc_telescope",
     "item_dc_vambrace",
     "item_dc_vindicators_axe",
     "item_demon_edge",
@@ -3406,8 +3499,10 @@
     "item_dragon_lance",
     "item_eagle",
     "item_echo_sabre",
+    "item_energy_booster",
     "item_falcon_blade",
     "item_fluffy_hat",
+    "item_force_staff",
     "item_gauntlets",
     "item_gloves",
     "item_greater_crit",
@@ -3418,6 +3513,7 @@
     "item_lesser_crit",
     "item_lifesteal",
     "item_maelstrom",
+    "item_mage_slayer",
     "item_mantle",
     "item_mask_of_madness",
     "item_mithril_hammer",
@@ -3472,6 +3568,7 @@
    "name_en": "Ursa",
    "name_es": "Ursa",
    "items": [
+    "item_aether_lens",
     "item_armlet",
     "item_belt_of_strength",
     "item_berserkers_sabatons",
@@ -3491,17 +3588,22 @@
     "item_chainmail",
     "item_circlet",
     "item_claymore",
+    "item_cloak",
     "item_cyclone",
     "item_dark_carnival_unwavering_condition",
     "item_dc_apex",
     "item_dc_divine_regalia",
     "item_dc_elven_tunic",
+    "item_dc_force_boots",
     "item_dc_giants_ring",
+    "item_dc_keen_optic",
     "item_dc_paladin_sword",
     "item_dc_penta_edged_sword",
+    "item_dc_princes_knife",
     "item_dc_quickening_charm",
     "item_dc_spell_prism",
     "item_dc_stygian_desolator",
+    "item_dc_telescope",
     "item_dc_vambrace",
     "item_dc_vindicators_axe",
     "item_demon_edge",
@@ -3510,8 +3612,10 @@
     "item_dragon_lance",
     "item_eagle",
     "item_echo_sabre",
+    "item_energy_booster",
     "item_falcon_blade",
     "item_fluffy_hat",
+    "item_force_staff",
     "item_gauntlets",
     "item_gloves",
     "item_greater_crit",
@@ -3521,6 +3625,7 @@
     "item_lesser_crit",
     "item_lifesteal",
     "item_maelstrom",
+    "item_mage_slayer",
     "item_mantle",
     "item_mask_of_madness",
     "item_mithril_hammer",
@@ -3530,6 +3635,7 @@
     "item_null_talisman",
     "item_ogre_axe",
     "item_orb_of_frost",
+    "item_orb_of_venom",
     "item_pelt_of_the_old_wolf",
     "item_pers",
     "item_phase_boots",
@@ -3575,12 +3681,14 @@
    "items": [
     "item_aether_lens",
     "item_ancient_janggo",
+    "item_arcane_blink",
     "item_arcane_boots",
     "item_belt_of_strength",
     "item_black_king_bar",
     "item_blade_of_alacrity",
     "item_blades_of_attack",
     "item_blight_stone",
+    "item_blink",
     "item_blitz_knuckles",
     "item_bloodstone",
     "item_boots",
@@ -3592,6 +3700,7 @@
     "item_chainmail",
     "item_chasm_stone",
     "item_circlet",
+    "item_cloak",
     "item_crimson_guard",
     "item_crown",
     "item_cyclone",
@@ -3606,6 +3715,7 @@
     "item_dc_giants_ring",
     "item_dc_keen_optic",
     "item_dc_paladin_sword",
+    "item_dc_princes_knife",
     "item_dc_quickening_charm",
     "item_dc_spell_prism",
     "item_dc_stygian_desolator",
@@ -3637,12 +3747,15 @@
     "item_kaya",
     "item_kaya_and_sange",
     "item_lifesteal",
+    "item_mage_slayer",
     "item_mantle",
     "item_mask_of_madness",
     "item_mekansm",
     "item_meteor_hammer",
     "item_mithril_hammer",
     "item_mystic_staff",
+    "item_necronomicon",
+    "item_necronomicon_2",
     "item_necronomicon_3",
     "item_necronomicon_4",
     "item_null_talisman",
@@ -3705,6 +3818,7 @@
    "name_en": "Void Spirit",
    "name_es": "Void Spirit",
    "items": [
+    "item_aether_lens",
     "item_arcane_blink",
     "item_arcane_boots",
     "item_belt_of_strength",
@@ -3738,11 +3852,14 @@
     "item_dc_divine_regalia",
     "item_dc_elven_tunic",
     "item_dc_fairy_trinket",
+    "item_dc_force_boots",
+    "item_dc_keen_optic",
     "item_dc_paladin_sword",
     "item_dc_princes_knife",
     "item_dc_quickening_charm",
     "item_dc_spell_prism",
     "item_dc_stygian_desolator",
+    "item_dc_telescope",
     "item_dc_timeless_relic",
     "item_dc_trident",
     "item_dc_vambrace",
@@ -3755,6 +3872,7 @@
     "item_energy_booster",
     "item_falcon_blade",
     "item_fluffy_hat",
+    "item_force_staff",
     "item_gauntlets",
     "item_ghost",
     "item_gloves",
@@ -3777,6 +3895,8 @@
     "item_mjollnir",
     "item_moon_shard",
     "item_mystic_staff",
+    "item_necronomicon",
+    "item_necronomicon_2",
     "item_necronomicon_3",
     "item_necronomicon_4",
     "item_null_talisman",
@@ -3830,6 +3950,7 @@
    "name_en": "Windranger",
    "name_es": "Windranger",
    "items": [
+    "item_aether_lens",
     "item_belt_of_strength",
     "item_black_king_bar",
     "item_blade_of_alacrity",
@@ -3853,11 +3974,13 @@
     "item_dc_divine_regalia",
     "item_dc_elven_tunic",
     "item_dc_enchanted_quiver",
+    "item_dc_keen_optic",
     "item_dc_paladin_sword",
     "item_dc_princes_knife",
     "item_dc_quickening_charm",
     "item_dc_spell_prism",
     "item_dc_stygian_desolator",
+    "item_dc_telescope",
     "item_dc_trickster_cloak",
     "item_dc_trident",
     "item_dc_vambrace",
@@ -5330,6 +5453,7 @@
     "item_ancient_janggo",
     "item_basher",
     "item_dragon_lance",
+    "item_necronomicon",
     "item_power_treads",
     "item_sange"
    ],
@@ -7106,10 +7230,10 @@
    "name_en": "Broom Handle",
    "name_es": "Palo de Escoba",
    "cost": 600,
-   "listed_cost": 0,
+   "listed_cost": 600,
    "icon": "icons/item_broom_handle.png",
-   "antique": false,
-   "antique_flag": false,
+   "antique": true,
+   "antique_flag": true,
    "in_mode": true,
    "event_item": false,
    "unreleased": false,
@@ -7133,7 +7257,7 @@
       "label": "Attack Range (Melee Only)"
      },
      {
-      "value": "+8",
+      "value": "+10",
       "label": "Damage"
      },
      {
@@ -7152,7 +7276,7 @@
       "label": "de alcance de ataque (solo cuerpo a cuerpo)"
      },
      {
-      "value": "+8",
+      "value": "+10",
       "label": "de daño"
      },
      {
@@ -9807,7 +9931,7 @@
   },
   "item_dc_apex": {
    "name_en": "Apex",
-   "name_es": "Apex",
+   "name_es": "Ápice",
    "cost": 7800,
    "listed_cost": 7800,
    "icon": "icons/item_dc_apex.png",
@@ -10022,14 +10146,14 @@
     ],
     "abilities": [
      {
-      "title": "Active: Switch Attributes",
+      "title": "Activa: Cambiar atributos",
       "text": [
        [
-        "Activate to switch the active attribute between ",
+        "Actívalo para cambiar el atributo activo entre ",
         ""
        ],
        [
-        "Strength",
+        "fuerza",
         "#ec3d06"
        ],
        [
@@ -10037,19 +10161,19 @@
         ""
        ],
        [
-        "Agility",
+        "agilidad",
         "#3ed038"
        ],
        [
-        ", and ",
+        " e ",
         ""
        ],
        [
-        "Intelligence",
+        "inteligencia",
         "#00d9ec"
        ],
        [
-        ". Apex provides +",
+        ". Ápice otorga +",
         ""
        ],
        [
@@ -10057,7 +10181,7 @@
         "v"
        ],
        [
-        " of the selected attribute and +",
+        " del atributo seleccionado y +",
         ""
        ],
        [
@@ -10065,11 +10189,11 @@
         "v"
        ],
        [
-        " of the other two attributes. The starting attribute matches the item it was built with.\n\n",
+        " de los otros dos atributos. El atributo inicial coincide con el del objeto con el que se fabricó.\n\n",
         ""
        ],
        [
-        "Strength",
+        "Fuerza",
         "#ec3d06"
        ],
        [
@@ -10081,7 +10205,7 @@
         "v"
        ],
        [
-        " Health and +",
+        " de vida y +",
         ""
        ],
        [
@@ -10089,11 +10213,11 @@
         "v"
        ],
        [
-        " Health Regeneration.\n",
+        " de regeneración de vida.\n",
         ""
        ],
        [
-        "Agility",
+        "Agilidad",
         "#3ed038"
        ],
        [
@@ -10105,7 +10229,7 @@
         "v"
        ],
        [
-        " Armor and +",
+        " de armadura y +",
         ""
        ],
        [
@@ -10113,11 +10237,11 @@
         "v"
        ],
        [
-        " Attack Speed.\n",
+        " de velocidad de ataque.\n",
         ""
        ],
        [
-        "Intelligence",
+        "Inteligencia",
         "#00d9ec"
        ],
        [
@@ -10125,11 +10249,11 @@
         ""
        ],
        [
-        "10%",
+        "10",
         "v"
        ],
        [
-        " Max Mana and +",
+        " % de maná máximo y +",
         ""
        ],
        [
@@ -10137,7 +10261,7 @@
         "v"
        ],
        [
-        " Mana Regeneration.",
+        " de regeneración de maná.",
         ""
        ]
       ],
@@ -10145,10 +10269,10 @@
       "mana": ""
      },
      {
-      "title": "Passive: Apex",
+      "title": "Pasiva: Ápice",
       "text": [
        [
-        "Grants +",
+        "Otorga +",
         ""
        ],
        [
@@ -10156,7 +10280,7 @@
         "v"
        ],
        [
-        " to your primary attribute. Universal heroes instead gain +",
+        " a tu atributo principal. Los héroes universales obtienen +",
         ""
        ],
        [
@@ -10164,7 +10288,7 @@
         "v"
        ],
        [
-        " to all attributes.",
+        " de todos los atributos en su lugar.",
         ""
        ]
       ],
@@ -10178,7 +10302,7 @@
   },
   "item_dc_arcanists_armor": {
    "name_en": "Arcanist's Armor",
-   "name_es": "Arcanist's Armor",
+   "name_es": "Armadura del Arcanista",
    "cost": 8250,
    "listed_cost": 8250,
    "icon": "icons/item_dc_arcanists_armor.png",
@@ -10381,10 +10505,10 @@
     ],
     "abilities": [
      {
-      "title": "Active: Mega Shield",
+      "title": "Activa: Mega Escudo",
       "text": [
        [
-        "Grants nearby allied units a barrier that absorbs ",
+        "Otorga a las unidades aliadas cercanas una barrera que absorbe ",
         ""
        ],
        [
@@ -10392,15 +10516,15 @@
         "v"
        ],
        [
-        " pure damage and reflects ",
+        " de daño puro y refleja un ",
         ""
        ],
        [
-        "25%",
+        "25",
         "v"
        ],
        [
-        " of damage taken back to the attacker. Lasts ",
+        " % del daño recibido de vuelta al atacante. Dura ",
         ""
        ],
        [
@@ -10408,22 +10532,26 @@
         "v"
        ],
        [
-        " seconds.\n\nRadius: ",
+        " s.\n\nRadio: ",
         ""
        ],
        [
         "1200",
         "v"
+       ],
+       [
+        ".",
+        ""
        ]
       ],
       "cooldown": "50",
       "mana": "150"
      },
      {
-      "title": "Passive: Shield",
+      "title": "Pasiva: Escudo",
       "text": [
        [
-        "Grants nearby allies +",
+        "Otorga a los aliados cercanos +",
         ""
        ],
        [
@@ -10431,30 +10559,34 @@
         "v"
        ],
        [
-        " armor and +",
+        " de armadura y +",
         ""
        ],
        [
-        "10%",
+        "10",
         "v"
        ],
        [
-        " magic resistance.\n\nRadius: ",
+        " % de resistencia mágica.\n\nRadio: ",
         ""
        ],
        [
         "1200",
         "v"
+       ],
+       [
+        ".",
+        ""
        ]
       ],
       "cooldown": "",
       "mana": ""
      },
      {
-      "title": "Passive: Consecrated",
+      "title": "Pasiva: Consagración",
       "text": [
        [
-        "When you take damage, consumes all stacks to grant a barrier that absorbs ",
+        "Al recibir daño, consumes todas las cargas para obtener una barrera que absorbe ",
         ""
        ],
        [
@@ -10462,7 +10594,7 @@
         "v"
        ],
        [
-        " damage per stack for ",
+        " de daño por carga por ",
         ""
        ],
        [
@@ -10470,7 +10602,7 @@
         "v"
        ],
        [
-        " seconds. Stacks restore one at a time every ",
+        " s. Las cargas se recuperan de una en una cada ",
         ""
        ],
        [
@@ -10478,7 +10610,7 @@
         "v"
        ],
        [
-        " seconds after you last took damage, up to ",
+        " s después de recibir daño por última vez, hasta un máximo de ",
         ""
        ],
        [
@@ -10486,15 +10618,15 @@
         "v"
        ],
        [
-        ". Each restored stack grants ",
+        ". Cada carga recuperada aumenta tu velocidad de movimiento ",
         ""
        ],
        [
-        "15%",
+        "15",
         "v"
        ],
        [
-        " movement speed for ",
+        " % por ",
         ""
        ],
        [
@@ -10502,7 +10634,7 @@
         "v"
        ],
        [
-        " seconds.",
+        " s.",
         ""
        ]
       ],
@@ -10511,7 +10643,7 @@
      }
     ],
     "notes": [],
-    "lore": "Woven wards and a sturdy buckler, bound together by an arcanist who trusted no single protection."
+    "lore": "Protecciones tejidas y un robusto broquel, unidos por un arcanista que no se fiaba de una sola defensa."
    }
   },
   "item_dc_ballista": {
@@ -12129,10 +12261,10 @@
     ],
     "abilities": [
      {
-      "title": "Active: Energy Burst",
+      "title": "Activa: Explosión de Energía",
       "text": [
        [
-        "Emits a powerful burst of magical damage upon a targeted enemy unit.\n\nDamage: ",
+        "Emite una poderosa explosión de daño mágico sobre una unidad enemiga objetivo.\n\nDaño: ",
         ""
        ],
        [
@@ -12144,10 +12276,10 @@
       "mana": "220"
      },
      {
-      "title": "Passive: Profane Power",
+      "title": "Pasiva: Poder Profano",
       "text": [
        [
-        "Each Captain that dies within ",
+        "Cada capitán que muera en los ",
         ""
        ],
        [
@@ -12155,7 +12287,7 @@
         "v"
        ],
        [
-        " seconds of being hit by Energy Burst permanently increases the power of Devil's Will. Each level increases damage by ",
+        " s posteriores a recibir el impacto de Explosión de Energía aumenta permanentemente el poder de Voluntad del Diablo. Cada nivel aumenta el daño en ",
         ""
        ],
        [
@@ -12163,7 +12295,7 @@
         "v"
        ],
        [
-        " and cast range bonus by ",
+        " y el alcance de lanzamiento adicional en ",
         ""
        ],
        [
@@ -12171,7 +12303,7 @@
         "v"
        ],
        [
-        ", but takes ",
+        ", pero requiere ",
         ""
        ],
        [
@@ -12179,7 +12311,7 @@
         "v"
        ],
        [
-        " more Captain kill than the last to improve.\n\nLevel: ",
+        " capitán(es) asesinado(s) más que el anterior para mejorar.\n\nNivel: ",
         ""
        ],
        [
@@ -12187,12 +12319,16 @@
         "v"
        ],
        [
-        "\nCaptain Kills to Next Level: ",
+        ".\nCapitanes asesinados para el siguiente nivel: ",
         ""
        ],
        [
         "1",
         "v"
+       ],
+       [
+        ".",
+        ""
        ]
       ],
       "cooldown": "",
@@ -14280,6 +14416,30 @@
         "v"
        ],
        [
+        " seconds. Attacks also deal ",
+        ""
+       ],
+       [
+        "35",
+        "v"
+       ],
+       [
+        " physical damage per second and cause enemies to deal ",
+        ""
+       ],
+       [
+        "40%",
+        "v"
+       ],
+       [
+        " less spell damage for ",
+        ""
+       ],
+       [
+        "3",
+        "v"
+       ],
+       [
         " seconds.",
         ""
        ]
@@ -14312,10 +14472,10 @@
     ],
     "abilities": [
      {
-      "title": "Passive: Hex",
+      "title": "Pasiva: Maldición",
       "text": [
        [
-        "Your next attack hexes its target for ",
+        "Tu siguiente ataque maldice a su objetivo por ",
         ""
        ],
        [
@@ -14323,7 +14483,7 @@
         "v"
        ],
        [
-        " seconds. If that attack strikes multiple enemies at once, from a spell or from multiple attacks, every enemy struck is hexed. Enemies that cannot be disabled take ",
+        " s. Si ese ataque alcanza a varios enemigos a la vez, mediante un hechizo o varios ataques, maldice a todos los enemigos alcanzados. Los enemigos que no se pueden desactivar reciben ",
         ""
        ],
        [
@@ -14331,7 +14491,7 @@
         "v"
        ],
        [
-        " magical damage instead.",
+        " de daño mágico en su lugar.",
         ""
        ]
       ],
@@ -14339,10 +14499,10 @@
       "mana": ""
      },
      {
-      "title": "Passive: Mage Slayer",
+      "title": "Pasiva: Cazador de Magos",
       "text": [
        [
-        "Attacks burn enemies for ",
+        "Los ataques queman a los enemigos, infligiendo ",
         ""
        ],
        [
@@ -14350,7 +14510,7 @@
         "v"
        ],
        [
-        " magical damage per second for ",
+        " de daño mágico por segundo por ",
         ""
        ],
        [
@@ -14358,7 +14518,31 @@
         "v"
        ],
        [
-        " seconds.",
+        " s. Los ataques también infligen ",
+        ""
+       ],
+       [
+        "35",
+        "v"
+       ],
+       [
+        " de daño físico por segundo y hacen que los enemigos inflijan un ",
+        ""
+       ],
+       [
+        "40",
+        "v"
+       ],
+       [
+        " % menos de daño por hechizos por ",
+        ""
+       ],
+       [
+        "3",
+        "v"
+       ],
+       [
+        " s.",
         ""
        ]
       ],
@@ -16239,12 +16423,12 @@
      }
     ],
     "notes": [],
-    "lore": "The coveted treasure that divided the heirs of Queen Raiya upon her death, resulting in the eventual downfall of her kingdom."
+    "lore": "El codiciado tesoro que dividió a los herederos de la reina Raiya tras su muerte, lo que resultó en la eventual caída de su reino."
    }
   },
   "item_dc_vermillion_robe": {
    "name_en": "Vermillion Robe",
-   "name_es": "Vermillion Robe",
+   "name_es": "Túnica Bermellón",
    "cost": 9425,
    "listed_cost": 9425,
    "icon": "icons/item_dc_vermillion_robe.png",
@@ -16490,10 +16674,10 @@
     ],
     "abilities": [
      {
-      "title": "Active: True Flame",
+      "title": "Activa: Llama Verdadera",
       "text": [
        [
-        "For ",
+        "Durante ",
         ""
        ],
        [
@@ -16501,15 +16685,15 @@
         "v"
        ],
        [
-        " seconds, grant nearby allied heroes and buildings a ",
+        " s, otorga a los héroes y estructuras aliados cercanos un ",
         ""
        ],
        [
-        "100%",
+        "100",
         "v"
        ],
        [
-        " chance to block damage equal to ",
+        " % de probabilidad de bloquear un daño equivalente a ",
         ""
        ],
        [
@@ -16517,15 +16701,15 @@
         "v"
        ],
        [
-        " plus ",
+        " más un ",
         ""
        ],
        [
-        "2%",
+        "2",
         "v"
        ],
        [
-        " of your max health from each incoming attack. The robe also erupts in flame, dealing ",
+        " % de tu vida máxima de cada ataque recibido. La túnica también estalla en llamas, inflige ",
         ""
        ],
        [
@@ -16533,15 +16717,15 @@
         "v"
        ],
        [
-        " plus ",
+        " más un ",
         ""
        ],
        [
-        "10%",
+        "10",
         "v"
        ],
        [
-        " of your max health as magical damage to nearby enemies.\n\nRadius: ",
+        " % de tu vida máxima como daño mágico a los enemigos cercanos.\n\nRadio: ",
         ""
        ],
        [
@@ -16553,10 +16737,10 @@
       "mana": "75"
      },
      {
-      "title": "Passive: Burn",
+      "title": "Pasiva: Quemadura",
       "text": [
        [
-        "Scorches nearby enemies for ",
+        "Abrasa a los enemigos cercanos infligiendo ",
         ""
        ],
        [
@@ -16564,7 +16748,7 @@
         "v"
        ],
        [
-        " magical damage per second. Illusions deal ",
+        " de daño mágico por segundo. Las ilusiones infligen ",
         ""
        ],
        [
@@ -16572,7 +16756,7 @@
         "v"
        ],
        [
-        " magical damage per second.\n\nRadius: ",
+        " de daño mágico por segundo.\n\nRadio: ",
         ""
        ],
        [
@@ -16584,18 +16768,18 @@
       "mana": ""
      },
      {
-      "title": "Passive: Damage Block",
+      "title": "Pasiva: Bloqueo de Daño",
       "text": [
        [
-        "Grants a ",
+        "Otorga un ",
         ""
        ],
        [
-        "60%",
+        "60",
         "v"
        ],
        [
-        " chance to block ",
+        " % de probabilidad de bloquear ",
         ""
        ],
        [
@@ -16603,7 +16787,7 @@
         "v"
        ],
        [
-        " damage from incoming attacks on melee heroes, and ",
+        " de daño de los ataques recibidos en héroes cuerpo a cuerpo y ",
         ""
        ],
        [
@@ -16611,7 +16795,7 @@
         "v"
        ],
        [
-        " damage on ranged.",
+        " de daño en héroes a distancia.",
         ""
        ]
       ],
@@ -16619,10 +16803,10 @@
       "mana": ""
      },
      {
-      "title": "Passive: Buckler Aura",
+      "title": "Pasiva: Aura de Broquel",
       "text": [
        [
-        "Grants ",
+        "Otorga ",
         ""
        ],
        [
@@ -16630,12 +16814,16 @@
         "v"
        ],
        [
-        " armor to allied player units.\n\nRadius: ",
+        " de armadura a las unidades de los jugadores aliados.\n\nRadio: ",
         ""
        ],
        [
         "1200",
         "v"
+       ],
+       [
+        ".",
+        ""
        ]
       ],
       "cooldown": "",
@@ -16645,13 +16833,13 @@
     "notes": [
      [
       [
-       "Multiple sources of damage block do not stack.",
+       "Múltiples fuentes de bloqueo de daño no son acumulables.",
        ""
       ]
      ],
      [
       [
-       "When the Guard buff is applied to ranged heroes, it blocks ",
+       "Al aplicar el efecto positivo de Protección a héroes a distancia, bloquea ",
        ""
       ],
       [
@@ -16659,17 +16847,17 @@
        "v"
       ],
       [
-       " less damage.",
+       " menos de daño.",
        ""
       ]
      ]
     ],
-    "lore": "A ceremonial robe woven to ward off the Year Beast, its threads still smoldering with festival fire."
+    "lore": "Una túnica ceremonial tejida para ahuyentar a la Bestia del Año, cuyas hebras aún humean con el fuego del festival."
    }
   },
   "item_dc_vindicators_axe": {
    "name_en": "Vindicator's Axe",
-   "name_es": "Vindicator's Axe",
+   "name_es": "Hacha del Vindicador",
    "cost": 6250,
    "listed_cost": 6250,
    "icon": "icons/item_dc_vindicators_axe.png",
@@ -16840,10 +17028,10 @@
     ],
     "abilities": [
      {
-      "title": "Active: Berserk",
+      "title": "Activa: Locura",
       "text": [
        [
-        "Gives ",
+        "Otorga ",
         ""
        ],
        [
@@ -16851,39 +17039,7 @@
         "v"
        ],
        [
-        " attack speed, ",
-        ""
-       ],
-       [
-        "6%",
-        "v"
-       ],
-       [
-        " / ",
-        ""
-       ],
-       [
-        "12%",
-        "v"
-       ],
-       [
-        " movement speed (ranged/melee), and ",
-        ""
-       ],
-       [
-        "15%",
-        "v"
-       ],
-       [
-        " / ",
-        ""
-       ],
-       [
-        "30%",
-        "v"
-       ],
-       [
-        " slow resistance (ranged/melee), but silences you. Lasts ",
+        " de velocidad de ataque, un ",
         ""
        ],
        [
@@ -16891,18 +17047,23 @@
         "v"
        ],
        [
-        " seconds.",
+        " % / ",
         ""
-       ]
-      ],
-      "cooldown": "16",
-      "mana": "25"
-     },
-     {
-      "title": "Passive: Vengeance",
-      "text": [
+       ],
        [
-        "Provides ",
+        "12",
+        "v"
+       ],
+       [
+        " % de velocidad de movimiento (a distancia/cuerpo a cuerpo) y un ",
+        ""
+       ],
+       [
+        "15",
+        "v"
+       ],
+       [
+        " % / ",
         ""
        ],
        [
@@ -16910,7 +17071,34 @@
         "v"
        ],
        [
-        " damage if equipped hero is Silenced and ",
+        " % de resistencia a la ralentización (a distancia/cuerpo a cuerpo), pero te silencia. Dura ",
+        ""
+       ],
+       [
+        "6",
+        "v"
+       ],
+       [
+        " s.",
+        ""
+       ]
+      ],
+      "cooldown": "16",
+      "mana": "25"
+     },
+     {
+      "title": "Pasiva: Venganza",
+      "text": [
+       [
+        "Otorga ",
+        ""
+       ],
+       [
+        "30",
+        "v"
+       ],
+       [
+        " de daño si el héroe equipado está silenciado y ",
         ""
        ],
        [
@@ -16918,7 +17106,7 @@
         "v"
        ],
        [
-        " armor if equipped hero is Stunned.",
+        " de armadura si está aturdido.",
         ""
        ]
       ],
@@ -16926,10 +17114,10 @@
       "mana": ""
      },
      {
-      "title": "Passive: Lifesteal",
+      "title": "Pasiva: Robo de vida",
       "text": [
        [
-        "Heals the attacker for a percentage of physical damage dealt.",
+        "Cura al atacante por un porcentaje del daño físico infligido.",
         ""
        ]
       ],
@@ -16938,7 +17126,7 @@
      }
     ],
     "notes": [],
-    "lore": "Forged in spite and quenched in madness, it hits hardest when its wielder is told to be quiet."
+    "lore": "Forjada con rencor y templada con locura, golpea con más fuerza cuando le dicen a su portador que se calle."
    }
   },
   "item_demon_edge": {
@@ -19290,9 +19478,17 @@
        [
         "400",
         "v"
+       ],
+       [
+        "\n\n",
+        ""
+       ],
+       [
+        "Deals 200 magic damage to the targets and all units the chains pass through.",
+        "v"
        ]
       ],
-      "cooldown": "17",
+      "cooldown": "10",
       "mana": "150"
      }
     ],
@@ -19330,7 +19526,7 @@
       "title": "Activa: Cadenas Eternas",
       "text": [
        [
-        "Inmoviliza a todos los enemigos que estén en el área objetivo por ",
+        "Inmoviliza a todos los enemigos en el área objetivo por ",
         ""
        ],
        [
@@ -19346,11 +19542,15 @@
         "v"
        ],
        [
-        ".",
+        "\n\n",
         ""
+       ],
+       [
+        "Inflige 200 de daño mágico a los objetivos y a todas las unidades que atraviesen las cadenas.",
+        "v"
        ]
       ],
-      "cooldown": "17",
+      "cooldown": "10",
       "mana": "150"
      }
     ],
@@ -20108,7 +20308,7 @@
         ""
        ],
        [
-        "2.5%",
+        "0%",
         "v"
        ],
        [
@@ -20247,7 +20447,7 @@
         ""
        ],
        [
-        "2.5",
+        "0",
         "v"
        ],
        [
@@ -21775,7 +21975,7 @@
    "icon": "icons/item_meteor_hammer.png",
    "antique": false,
    "antique_flag": false,
-   "in_mode": false,
+   "in_mode": true,
    "event_item": false,
    "unreleased": false,
    "recipes": [
@@ -21823,7 +22023,7 @@
         ""
        ],
        [
-        "2",
+        "1",
         "v"
        ],
        [
@@ -21942,7 +22142,7 @@
         ""
        ],
        [
-        "2",
+        "1",
         "v"
        ],
        [
@@ -22666,29 +22866,38 @@
     "lore": "En inglés: Mystic Staff. Un enigmático bastón fabricado únicamente a partir de los cristales más costosos."
    }
   },
-  "item_necronomicon_3": {
-   "name_en": "Necronomicon (level 3)",
-   "name_es": "Necronomicón (nivel 3)",
-   "cost": 5200,
-   "listed_cost": 5200,
-   "icon": "icons/item_necronomicon_3.png",
-   "antique": false,
-   "antique_flag": false,
+  "item_necronomicon": {
+   "name_en": "Necronomicon",
+   "name_es": "Necronomicón",
+   "cost": 2700,
+   "listed_cost": 2700,
+   "icon": "icons/item_necronomicon.png",
+   "antique": true,
+   "antique_flag": true,
    "in_mode": true,
    "event_item": false,
    "unreleased": false,
-   "recipes": [],
+   "recipes": [
+    {
+     "components": [
+      "item_staff_of_wizardry",
+      "item_belt_of_strength"
+     ],
+     "scroll_cost": 1250,
+     "build_cost": 2700
+    }
+   ],
    "used_in": [
-    "item_necronomicon_4"
+    "item_necronomicon_2"
    ],
    "tip_en": {
     "stats": [
      {
-      "value": "+18",
+      "value": "+8",
       "label": "Strength"
      },
      {
-      "value": "+25",
+      "value": "+16",
       "label": "Intelligence"
      }
     ],
@@ -22709,7 +22918,507 @@
         ""
        ]
       ],
-      "cooldown": "80",
+      "cooldown": "30",
+      "mana": "100"
+     },
+     {
+      "title": "Warrior:",
+      "text": [
+       [
+        "Burns mana every hit, and deals magical damage to whoever kills it.  Gains True Sight at level 3.\nHealth: ",
+        ""
+       ],
+       [
+        "800",
+        "v"
+       ],
+       [
+        "\nDamage: ",
+        ""
+       ],
+       [
+        "25",
+        "v"
+       ],
+       [
+        "\nMana Break Damage: ",
+        ""
+       ],
+       [
+        "30",
+        "v"
+       ],
+       [
+        "\nLast Will Damage: ",
+        ""
+       ],
+       [
+        "600",
+        "v"
+       ]
+      ],
+      "cooldown": "",
+      "mana": ""
+     },
+     {
+      "title": "Archer:",
+      "text": [
+       [
+        "Has a passive movement and attack speed aura. Gains Purge at Level 3.\nHealth: ",
+        ""
+       ],
+       [
+        "800",
+        "v"
+       ],
+       [
+        "\nDamage: ",
+        ""
+       ],
+       [
+        "37",
+        "v"
+       ],
+       [
+        "\nAura Move Speed: ",
+        ""
+       ],
+       [
+        "5",
+        "v"
+       ],
+       [
+        "\nAura Radius: ",
+        ""
+       ],
+       [
+        "1200",
+        "v"
+       ]
+      ],
+      "cooldown": "",
+      "mana": ""
+     }
+    ],
+    "notes": [],
+    "lore": "Considered the ultimate in necromancy and demonology, a powerful malefic force is locked within its pages."
+   },
+   "tip_es": {
+    "stats": [
+     {
+      "value": "+8",
+      "label": "de fuerza"
+     },
+     {
+      "value": "+16",
+      "label": "de inteligencia"
+     }
+    ],
+    "abilities": [
+     {
+      "title": "Activa: Invocación Demoníaca",
+      "text": [
+       [
+        "Invoca un Guerrero y un Arquero para luchar por ti durante ",
+        ""
+       ],
+       [
+        "60",
+        "v"
+       ],
+       [
+        " s.",
+        ""
+       ]
+      ],
+      "cooldown": "30",
+      "mana": "100"
+     },
+     {
+      "title": "Guerrero:",
+      "text": [
+       [
+        "Quema maná con cada golpe y provoca daño mágico a quien lo mate. El Guerrero obtiene Visión Verdadera al nivel 3.\nVida: ",
+        ""
+       ],
+       [
+        "800",
+        "v"
+       ],
+       [
+        "\nDaño: ",
+        ""
+       ],
+       [
+        "25",
+        "v"
+       ],
+       [
+        "\nDaño por Ruptura de Maná: ",
+        ""
+       ],
+       [
+        "30",
+        "v"
+       ],
+       [
+        "\nDaño por Última Voluntad: ",
+        ""
+       ],
+       [
+        "600",
+        "v"
+       ]
+      ],
+      "cooldown": "",
+      "mana": ""
+     },
+     {
+      "title": "Arquero:",
+      "text": [
+       [
+        "Tiene aura de velocidad de ataque y movimiento pasivos. Obtiene Purga al nivel 3.\nVida: ",
+        ""
+       ],
+       [
+        "800",
+        "v"
+       ],
+       [
+        "\nDaño: ",
+        ""
+       ],
+       [
+        "37",
+        "v"
+       ],
+       [
+        "\nVelocidad de movimiento del aura: ",
+        ""
+       ],
+       [
+        "5",
+        "v"
+       ],
+       [
+        "\nRadio del aura: ",
+        ""
+       ],
+       [
+        "1200",
+        "v"
+       ]
+      ],
+      "cooldown": "",
+      "mana": ""
+     }
+    ],
+    "notes": [],
+    "lore": "Considerado lo último en nigromancia y demonología, una poderosa fuerza maléfica está sellada en sus páginas."
+   }
+  },
+  "item_necronomicon_2": {
+   "name_en": "Necronomicon (level 2)",
+   "name_es": "Necronomicón (nivel 2)",
+   "cost": 3950,
+   "listed_cost": 3950,
+   "icon": "icons/item_necronomicon_2.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_necronomicon"
+     ],
+     "scroll_cost": 1250,
+     "build_cost": 3950
+    }
+   ],
+   "used_in": [
+    "item_necronomicon_3"
+   ],
+   "tip_en": {
+    "stats": [
+     {
+      "value": "+14",
+      "label": "Strength"
+     },
+     {
+      "value": "+22",
+      "label": "Intelligence"
+     }
+    ],
+    "abilities": [
+     {
+      "title": "Active: Demonic Summoning",
+      "text": [
+       [
+        "Summons a Warrior and an Archer to fight for you for ",
+        ""
+       ],
+       [
+        "60",
+        "v"
+       ],
+       [
+        " seconds.",
+        ""
+       ]
+      ],
+      "cooldown": "30",
+      "mana": "125"
+     },
+     {
+      "title": "Warrior:",
+      "text": [
+       [
+        "Burns mana every hit, and deals magical damage to whoever kills it.  Gains True Sight at level 3.\nHealth: ",
+        ""
+       ],
+       [
+        "1200",
+        "v"
+       ],
+       [
+        "\nDamage: ",
+        ""
+       ],
+       [
+        "45",
+        "v"
+       ],
+       [
+        "\nMana Break Damage: ",
+        ""
+       ],
+       [
+        "40",
+        "v"
+       ],
+       [
+        "\nLast Will Damage: ",
+        ""
+       ],
+       [
+        "700",
+        "v"
+       ]
+      ],
+      "cooldown": "",
+      "mana": ""
+     },
+     {
+      "title": "Archer:",
+      "text": [
+       [
+        "Has a passive movement and attack speed aura. Gains Purge at Level 3.\nHealth: ",
+        ""
+       ],
+       [
+        "1200",
+        "v"
+       ],
+       [
+        "\nDamage: ",
+        ""
+       ],
+       [
+        "57",
+        "v"
+       ],
+       [
+        "\nAura Move Speed: ",
+        ""
+       ],
+       [
+        "7",
+        "v"
+       ],
+       [
+        "\nAura Radius: ",
+        ""
+       ],
+       [
+        "1200",
+        "v"
+       ]
+      ],
+      "cooldown": "",
+      "mana": ""
+     }
+    ],
+    "notes": [],
+    "lore": "Considered the ultimate in necromancy and demonology, a powerful malefic force is locked within its pages."
+   },
+   "tip_es": {
+    "stats": [
+     {
+      "value": "+14",
+      "label": "de fuerza"
+     },
+     {
+      "value": "+22",
+      "label": "de inteligencia"
+     }
+    ],
+    "abilities": [
+     {
+      "title": "Activa: Invocación Demoníaca",
+      "text": [
+       [
+        "Invoca un Guerrero y un Arquero para luchar por ti durante ",
+        ""
+       ],
+       [
+        "60",
+        "v"
+       ],
+       [
+        " s.",
+        ""
+       ]
+      ],
+      "cooldown": "30",
+      "mana": "125"
+     },
+     {
+      "title": "Guerrero:",
+      "text": [
+       [
+        "Quema maná con cada golpe y provoca daño mágico a quien lo mate. El Guerrero obtiene Visión Verdadera al nivel 3.\nVida: ",
+        ""
+       ],
+       [
+        "1200",
+        "v"
+       ],
+       [
+        "\nDaño: ",
+        ""
+       ],
+       [
+        "45",
+        "v"
+       ],
+       [
+        "\nDaño por Ruptura de Maná: ",
+        ""
+       ],
+       [
+        "40",
+        "v"
+       ],
+       [
+        "\nDaño por Última Voluntad: ",
+        ""
+       ],
+       [
+        "700",
+        "v"
+       ]
+      ],
+      "cooldown": "",
+      "mana": ""
+     },
+     {
+      "title": "Arquero:",
+      "text": [
+       [
+        "Obtiene Purga al nivel 3\nVida: ",
+        ""
+       ],
+       [
+        "1200",
+        "v"
+       ],
+       [
+        "\nDaño: ",
+        ""
+       ],
+       [
+        "57",
+        "v"
+       ],
+       [
+        "\nVelocidad de movimiento del aura: ",
+        ""
+       ],
+       [
+        "7",
+        "v"
+       ],
+       [
+        "\nRadio del aura: ",
+        ""
+       ],
+       [
+        "1200",
+        "v"
+       ]
+      ],
+      "cooldown": "",
+      "mana": ""
+     }
+    ],
+    "notes": [],
+    "lore": "Considerado lo último en nigromancia y demonología, una poderosa fuerza maléfica está sellada en sus páginas."
+   }
+  },
+  "item_necronomicon_3": {
+   "name_en": "Necronomicon (level 3)",
+   "name_es": "Necronomicón (nivel 3)",
+   "cost": 5200,
+   "listed_cost": 5200,
+   "icon": "icons/item_necronomicon_3.png",
+   "antique": true,
+   "antique_flag": true,
+   "in_mode": true,
+   "event_item": false,
+   "unreleased": false,
+   "recipes": [
+    {
+     "components": [
+      "item_necronomicon_2"
+     ],
+     "scroll_cost": 1250,
+     "build_cost": 5200
+    }
+   ],
+   "used_in": [
+    "item_necronomicon_4"
+   ],
+   "tip_en": {
+    "stats": [
+     {
+      "value": "+20",
+      "label": "Strength"
+     },
+     {
+      "value": "+28",
+      "label": "Intelligence"
+     }
+    ],
+    "abilities": [
+     {
+      "title": "Active: Demonic Summoning",
+      "text": [
+       [
+        "Summons a Warrior and an Archer to fight for you for ",
+        ""
+       ],
+       [
+        "60",
+        "v"
+       ],
+       [
+        " seconds.",
+        ""
+       ]
+      ],
+      "cooldown": "30",
       "mana": "150"
      },
      {
@@ -22797,11 +23506,11 @@
    "tip_es": {
     "stats": [
      {
-      "value": "+18",
+      "value": "+20",
       "label": "de fuerza"
      },
      {
-      "value": "+25",
+      "value": "+28",
       "label": "de inteligencia"
      }
     ],
@@ -22822,7 +23531,7 @@
         ""
        ]
       ],
-      "cooldown": "80",
+      "cooldown": "30",
       "mana": "150"
      },
      {
@@ -23071,10 +23780,10 @@
     ],
     "abilities": [
      {
-      "title": "Active: Greater Demonic Summoning",
+      "title": "Activa: Invocación Demoníaca Superior",
       "text": [
        [
-        "Summons ",
+        "Invoca ",
         ""
        ],
        [
@@ -23082,7 +23791,7 @@
         "v"
        ],
        [
-        " Warriors and ",
+        " guerreros y ",
         ""
        ],
        [
@@ -23090,7 +23799,7 @@
         "v"
        ],
        [
-        " Archers to fight for you for ",
+        " arqueros para que luchen por ti durante ",
         ""
        ],
        [
@@ -23098,7 +23807,7 @@
         "v"
        ],
        [
-        " seconds.",
+        " s.",
         ""
        ]
       ],
@@ -23106,10 +23815,10 @@
       "mana": "150"
      },
      {
-      "title": "Warrior:",
+      "title": "Guerrero:",
       "text": [
        [
-        "Burns mana every hit, and deals magical damage to whoever kills it.\nHealth: ",
+        "Quema maná con cada golpe e inflige daño mágico a quien lo mate.\nVida: ",
         ""
        ],
        [
@@ -23117,7 +23826,7 @@
         "v"
        ],
        [
-        "\nDamage: ",
+        "\nDaño: ",
         ""
        ],
        [
@@ -23125,7 +23834,7 @@
         "v"
        ],
        [
-        "\nMana Break Damage: ",
+        "\nDaño de Ruptura de Maná: ",
         ""
        ],
        [
@@ -23133,7 +23842,7 @@
         "v"
        ],
        [
-        "\nLast Will Damage: ",
+        "\nDaño de Última Voluntad: ",
         ""
        ],
        [
@@ -23145,10 +23854,10 @@
       "mana": ""
      },
      {
-      "title": "Archer:",
+      "title": "Arquero:",
       "text": [
        [
-        "Has a basic dispel ability with a slow and a passive movement speed aura.\nHealth: ",
+        "Tiene una habilidad de disipación básica con ralentización y un aura pasiva de velocidad de movimiento.\nVida: ",
         ""
        ],
        [
@@ -23156,7 +23865,7 @@
         "v"
        ],
        [
-        "\nDamage: ",
+        "\nDaño: ",
         ""
        ],
        [
@@ -23164,7 +23873,7 @@
         "v"
        ],
        [
-        "\nAura Move Speed: ",
+        "\nVelocidad de movimiento del aura: ",
         ""
        ],
        [
@@ -23172,7 +23881,7 @@
         "v"
        ],
        [
-        "\nAura Radius: ",
+        "\nRadio del aura: ",
         ""
        ],
        [
@@ -24790,7 +25499,8 @@
     "item_dagon",
     "item_gungir",
     "item_soul_booster",
-    "item_ultimate_scepter"
+    "item_ultimate_scepter",
+    "item_wraith_pact"
    ],
    "tip_en": {
     "stats": [
@@ -25044,7 +25754,7 @@
     ],
     "abilities": [],
     "notes": [],
-    "lore": "Un bastón básico que te permite golpear rápidamente."
+    "lore": "En inglés: Quarterstaff. Un bastón básico que te permite golpear rápidamente."
    }
   },
   "item_quelling_blade": {
@@ -26007,11 +26717,15 @@
         "v"
        ],
        [
-        " seconds.",
+        " seconds.\n\n",
         ""
+       ],
+       [
+        "Deals 100 magic damage to the target and all units the projectile passes through.",
+        "v"
        ]
       ],
-      "cooldown": "18",
+      "cooldown": "10",
       "mana": "100"
      }
     ],
@@ -26034,7 +26748,7 @@
       "title": "Activa: Lisiar",
       "text": [
        [
-        "Inmoviliza al objetivo durante ",
+        "Inmoviliza al objetivo por ",
         ""
        ],
        [
@@ -26042,11 +26756,15 @@
         "v"
        ],
        [
-        " s.",
+        " s.\n\n",
         ""
+       ],
+       [
+        "Inflige 100 de daño mágico al objetivo y a todas las unidades que atraviese el proyectil.",
+        "v"
        ]
       ],
-      "cooldown": "18",
+      "cooldown": "10",
       "mana": "100"
      }
     ],
@@ -27942,6 +28660,7 @@
     "item_dc_enchanted_quiver",
     "item_force_staff",
     "item_kaya",
+    "item_necronomicon",
     "item_rod_of_atos",
     "item_ultimate_scepter"
    ],
@@ -27976,7 +28695,7 @@
    "icon": "icons/item_starforge.png",
    "antique": false,
    "antique_flag": false,
-   "in_mode": false,
+   "in_mode": true,
    "event_item": false,
    "unreleased": false,
    "recipes": [
@@ -28022,7 +28741,7 @@
         ""
        ],
        [
-        "2",
+        "1",
         "v"
        ],
        [
@@ -28054,7 +28773,7 @@
         ""
        ],
        [
-        "150",
+        "300",
         "v"
        ],
        [
@@ -28183,7 +28902,7 @@
         ""
        ],
        [
-        "2",
+        "1",
         "v"
        ],
        [
@@ -28203,7 +28922,7 @@
         "v"
        ],
        [
-        ", aturdiendo a los enemigos por ",
+        ", aturdiendo a los enemigos durante ",
         ""
        ],
        [
@@ -28215,7 +28934,7 @@
         ""
        ],
        [
-        "150",
+        "300",
         "v"
        ],
        [
@@ -28227,7 +28946,7 @@
         "v"
        ],
        [
-        " de daño por segundo por ",
+        " de daño por segundo durante ",
         ""
        ],
        [
@@ -28235,7 +28954,7 @@
         "v"
        ],
        [
-        " s.\n\nLas unidades que no son estructuras reciben un ",
+        " s.\n\nLas unidades que no son estructuras quedan ralentizadas en un ",
         ""
        ],
        [
@@ -28243,15 +28962,7 @@
         "v"
        ],
        [
-        " % de daño por impacto adicional sobre su vida máxima y quedan ralentizadas en un ",
-        ""
-       ],
-       [
-        "15",
-        "v"
-       ],
-       [
-        " % por ",
+        " % durante ",
         ""
        ],
        [
@@ -28294,7 +29005,7 @@
         "v"
        ],
        [
-        " % más despacio por ",
+        " % más despacio durante ",
         ""
        ],
        [
@@ -28302,7 +29013,7 @@
         "v"
        ],
        [
-        " s.\nFulgor Celestial puede activarse a partir de cualquiera de tus habilidades u objetos.\nDestello Celestial se acumula con la quemadura de Martillo de Meteorito.",
+        " s.\nDestello Celestial puede activarse a partir de cualquiera de tus habilidades u objetos.\nDestello Celestial se acumula con la quemadura de Martillo de Meteorito.",
         ""
        ]
       ],
@@ -29146,10 +29857,10 @@
    "name_en": "Vampire Fangs",
    "name_es": "Colmillos de Vampiro",
    "cost": 1850,
-   "listed_cost": 0,
+   "listed_cost": 1850,
    "icon": "icons/item_vampire_fangs.png",
-   "antique": false,
-   "antique_flag": false,
+   "antique": true,
+   "antique_flag": true,
    "in_mode": true,
    "event_item": false,
    "unreleased": false,
@@ -29169,11 +29880,11 @@
    "tip_en": {
     "stats": [
      {
-      "value": "+12 / 16 / 20%",
+      "value": "+16%",
       "label": "Lifesteal"
      },
      {
-      "value": "+8 / 12 / 16%",
+      "value": "+12%",
       "label": "Spell Lifesteal"
      }
     ],
@@ -29184,11 +29895,11 @@
    "tip_es": {
     "stats": [
      {
-      "value": "+12 / 16 / 20%",
+      "value": "+16%",
       "label": "de robo de vida"
      },
      {
-      "value": "+8 / 12 / 16%",
+      "value": "+12%",
       "label": "de robo de vida por hechizo"
      }
     ],
@@ -29556,7 +30267,8 @@
     }
    ],
    "used_in": [
-    "item_ristuls_devotion"
+    "item_ristuls_devotion",
+    "item_wraith_pact"
    ],
    "tip_en": {
     "stats": [

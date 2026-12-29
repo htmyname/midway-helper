@@ -1834,7 +1834,18 @@ fn ability_header(ui: &mut egui::Ui, ability: &Ability) {
     Frame::NONE.fill(style::TIP_ABILITY).inner_margin(egui::Margin::symmetric(6, 4)).corner_radius(2).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal(|ui| {
-            ui.label(RichText::new(&ability.title).font(semibold(15.0)).color(style::TEXT));
+            // A long title wraps before the costs, which take their icon, gaps and number.
+            let costs: f32 = [&ability.cooldown, &ability.mana]
+                .into_iter()
+                .filter(|value| !value.is_empty())
+                .map(|value| {
+                    let text = ui.painter().layout_no_wrap(value.clone(), semibold(14.0), style::TEXT);
+                    text.size().x + 12.0 + 6.0 + 3.0 * 4.0
+                })
+                .sum();
+            let width = (ui.available_width() - costs - ui.spacing().item_spacing.x).max(1.0);
+            let title = ui.painter().layout(ability.title.clone(), semibold(15.0), style::TEXT, width);
+            ui.label(title);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
                 for (value, mana) in [(&ability.cooldown, false), (&ability.mana, true)] {

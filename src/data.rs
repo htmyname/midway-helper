@@ -161,6 +161,11 @@ mod tests {
         // Bex & Bogg and Dawnbreaker joined the mode on December 9 2026.
         assert_eq!(db.heroes.len(), 31);
         assert!(db.heroes["npc_dota_hero_bex"].items.contains("item_dc_apex"));
+        // Not in Axe's pool, but the limited time offers sell it the Force Staff and the
+        // Aether Lens, which it can then upgrade.
+        let axe = &db.heroes["npc_dota_hero_axe"];
+        assert!(axe.items.contains("item_dc_force_boots") && axe.items.contains("item_dc_telescope"));
+        assert!(!db.heroes["npc_dota_hero_sniper"].items.contains("item_dc_force_boots"));
         let hoodwink = &db.heroes["npc_dota_hero_hoodwink"];
         assert!(hoodwink.items.contains("item_dc_bandits_arbalest"));
         assert!(!hoodwink.items.contains("item_dc_cluster_bomb"), "a Techies item");
@@ -170,6 +175,19 @@ mod tests {
                     assert!(hero.items.contains(part), "{} gets {id} but not its part {part}", hero.name.name_en);
                 }
             }
+        }
+    }
+
+    #[test]
+    fn the_games_antiques_are_marked_and_every_one_is_some_heros() {
+        let db = Db::load();
+        assert_eq!(db.items.values().filter(|i| i.antique).count(), 36);
+        // Dota's own items that the event turns into antiques.
+        for id in ["item_vampire_fangs", "item_broom_handle", "item_necronomicon", "item_necronomicon_3"] {
+            assert!(db.items[id].antique, "{id}");
+        }
+        for (id, _) in db.items.iter().filter(|(_, i)| i.antique) {
+            assert!(db.heroes.values().any(|h| h.items.contains(id)), "no hero gets {id}");
         }
     }
 
@@ -189,6 +207,7 @@ mod tests {
                 let texts = tip.abilities.iter().flat_map(|a| &a.text).chain(tip.notes.iter().flatten());
                 for span in texts {
                     assert!(!span.0.contains('<') && !span.0.contains("%%"), "{id}: markup left in {:?}", span.0);
+                    assert!(!span.0.contains("_damage%"), "{id}: value missing in {:?}", span.0);
                     assert!(span.1.is_empty() || span.1 == "v" || span.1.starts_with('#'), "{id}: style {:?}", span.1);
                 }
             }

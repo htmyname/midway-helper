@@ -9,6 +9,7 @@ with Source2Viewer-CLI (see tools/README.md):
   scripts/npc/items.txt
   scripts/shops.txt
   scripts/dark_carnival_game_mode_item_pool.vdata_c   (decompiled, with -d)
+  scripts/dark_carnival_game_mode.vdata_c             (decompiled, with -d)
   resource/localization/{abilities,items,dark_carnival_game_mode,dota}_{english,latam}.txt
   panorama/images/items/   (decompiled to PNG, with -d)
   panorama/images/hud/reborn/gold_small_psd.vtex_c          (with -d)
@@ -340,6 +341,40 @@ def hero_pools(path):
     return pools
 
 
+def offer_upgrades(path):
+    """The items a hero can only build after a limited time offer, as {hero: {ids}}.
+
+    The shop's limited time offers sell some items to heroes that do not have them in their
+    pool, and m_mapLimitedTimeOfferUpgrades in scripts/dark_carnival_game_mode.vdata names
+    what that hero can then make of it: Axe gets Force Boots once it owns a Force Staff.
+    No hero named there has the upgrade in its own pool."""
+    text = path.read_text(encoding="utf-8")
+    start = text.index("m_mapLimitedTimeOfferUpgrades")
+    upgrades = {}
+    # The map runs up to the next key at its own depth (two tabs).
+    for hero, item in re.findall(r'(npc_dota_hero_\w+)\s*=\s*"(item_\w+)"', re.split(r"\n\t\t}", text[start:], maxsplit=1)[0]):
+        upgrades.setdefault(hero, set()).add(item)
+    return upgrades
+
+
+def merge_override(item, override):
+    """Lay an item's block of npc_abilities_override.txt over its definition, the way the
+    game does: values merge one by one, and a value whose override only adds flags
+    ("apply_stat_bonus") keeps its number."""
+    merged = dict(item)
+    for key, value in override.items():
+        old = merged.get(key)
+        if isinstance(value, dict):
+            if old is not None and not isinstance(old, dict):
+                old = {"value": old}
+            merged[key] = merge_override(old or {}, value)
+        elif isinstance(old, dict):
+            merged[key] = {**old, "value": value}
+        else:
+            merged[key] = value
+    return merged
+
+
 def hero_items(items, event, recipes, used_in, out_items, heroes, tokens_en):
     """The event's hero items, which are in no pool: each one builds on a "tome", an
     item tied to one of a hero's abilities (DarkCarnivalTomeLinkedAbility).
@@ -424,6 +459,13 @@ def main():
                 merged.update(block)
                 items[item_id] = merged
 
+    # The event changes some of Dota's items in a file of its own: it brings back the
+    # Necronomicon, turns Vampire Fangs and Broom Handle into antiques, and gives Rod of
+    # Atos and Gleipnir their damage and a shorter cooldown.
+    for item_id, block in kv.load(event_npc / "npc_abilities_override.txt")["DOTAAbilities"].items():
+        if item_id in items and isinstance(block, dict):
+            items[item_id] = merge_override(items[item_id], block)
+
     loc = EXTRACTED / "resource" / "localization"
     # Since the December 9 2026 update, the event's own strings (its item names, tooltips
     # and lore) live in the event's folder, read in place like its scripts.
@@ -461,15 +503,26 @@ def main():
     # out as before. Take those plus every part needed to build them. Augments,
     # souvenirs and pickups live in the event files too, but they are not shop items.
     pools = hero_pools(EXTRACTED / "scripts" / "dark_carnival_game_mode_item_pool.vdata")
+    for hero, upgrades in offer_upgrades(EXTRACTED / "scripts" / "dark_carnival_game_mode.vdata").items():
+        pools.setdefault(hero, set()).update(upgrades)
     pooled = set().union(*pools.values())
-    wanted = set(in_mode) | {i for i in pooled if i in items and i != "item_aghanims_shard"}
-    stack = list(wanted)
-    while stack:
-        for alt in recipes.get(stack.pop(), []):
-            for c in alt["components"]:
-                if c not in wanted:
-                    wanted.add(c)
-                    stack.append(c)
+
+    def with_parts(ids):
+        found, stack = set(ids), list(ids)
+        while stack:
+            for alt in recipes.get(stack.pop(), []):
+                for c in alt["components"]:
+                    if c not in found:
+                        found.add(c)
+                        stack.append(c)
+        return found
+
+    # An antique no hero can get is left out: Wraith Pact and Imp Claw are flagged as
+    # antiques and the mode scales them, but they are in no pool and in no recipe.
+    reachable = with_parts(i for i in pooled if i in items and i != "item_aghanims_shard")
+    wanted = with_parts(
+        {i for i in in_mode if items.get(i, {}).get("IsAntique") != "1" or i in reachable} | reachable
+    )
 
     def listed_cost(item_id):
         return int(float(items.get(item_id, {}).get("ItemCost", "0") or 0))

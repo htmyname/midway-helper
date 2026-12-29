@@ -8,18 +8,26 @@ Run it again after every Dota patch.
 - **Recipes and costs** come from the event's own scripts, read in place:
   `game/dota_addons/dark_carnival/scripts/npc/npc_items_custom.txt` (plus its `#base` files).
   Antiques carry `"IsAntique" "1"`.
+- **The event's changes to Dota's items** are in `npc_abilities_override.txt` in the same
+  folder, laid over the base items value by value: it makes Vampire Fangs, Broom Handle and
+  the Necronomicon antiques, brings back the Necronomicon's recipes, and changes numbers
+  (Rod of Atos and Gleipnir deal damage and have a 10 second cooldown).
 - **The mode's item pool** is `npc_items_levels_override.txt` in the same folder: it lists
-  every item the mode scales. An antique counts only if it is in this pool and has a recipe,
-  which gives 31 since the December 9 2026 update (the game's achievement now asks for 22
-  different ones; before, it asked for all 27). The other items
-  flagged `IsAntique` are old neutral items with no recipe, plus Imp Claw (obsolete) and
-  Grove Bow (has a recipe but is outside the pool).
+  every item the mode scales. An antique counts only if it is in this list, has a recipe and
+  some hero can get it, which gives 36 since the December 23 2026 update. The game's
+  achievement counts 26 of them (the finished ones and Vambrace) and asks for 22. The other
+  items flagged `IsAntique` are old neutral items with no recipe, plus Imp Claw (obsolete),
+  Grove Bow and Wraith Pact (each has a recipe but is in no hero's pool).
 - **Each hero's item pool** is `scripts/dark_carnival_game_mode_item_pool.vdata_c` in the
   base VPK: per hero, the Dota items and the antiques the mode offers it. The event's hero
   items (Bandit's Arbalest and the like) are in no pool; each builds on a "tome" tied to one
   of a hero's abilities (`DarkCarnivalTomeLinkedAbility` in the event's item scripts), and is
   given to that hero when it takes the tome as a part, carries all of the tome's values, or
   its tooltip names the tome's ability or the hero.
+- **Limited time offers** are in `scripts/dark_carnival_game_mode.vdata_c` in the base VPK.
+  `m_mapLimitedTimeOfferUpgrades` names, per hero, an antique outside its pool that it can
+  build once an offer sells it the base item: Force Boots from Force Staff, Telescope from
+  Aether Lens. They count as that hero's.
 - **The event's own strings** (its item names, tooltips and lore) are in the event's
   folder too, in `resource/addon_{english,latam}.txt`, since the December 9 2026 update.
   Items the heroes' pools name but the mode does not scale (Starforge) are taken from the
@@ -42,7 +50,7 @@ V="C:/Program Files (x86)/Steam/steamapps/common/dota 2 beta/game/dota/pak01_dir
 L=resource/localization
 "$S" -i "$V" -o build/extracted -q -f "scripts/npc/items.txt,scripts/shops.txt,$L/abilities_english.txt,$L/abilities_latam.txt,$L/items_english.txt,$L/items_latam.txt,$L/dark_carnival_game_mode_english.txt,$L/dark_carnival_game_mode_latam.txt,$L/dota_english.txt,$L/dota_latam.txt"
 "$S" -i "$V" -o build/extracted -q -d --threads 4 -f "panorama/images/items/"
-"$S" -i "$V" -o build/extracted -q -d -f "scripts/dark_carnival_game_mode_item_pool.vdata_c"
+"$S" -i "$V" -o build/extracted -q -d -f "scripts/dark_carnival_game_mode_item_pool.vdata_c,scripts/dark_carnival_game_mode.vdata_c"
 "$S" -i "$V" -o build/extracted -q -d -f "panorama/images/hud/reborn/gold_small_psd.vtex_c,panorama/images/control_icons/icon_search_png.vtex_c,panorama/images/control_icons/gear_png.vtex_c"
 py tools/extract_data.py
 ```
@@ -57,7 +65,7 @@ Each item, keyed by its game id (`item_dc_trident`):
 | `cost` | total price, from the parts and scrolls all the way down |
 | `listed_cost` | the `ItemCost` in the files; for six antiques it differs from `cost` |
 | `icon` | path under `data/`, or `null` (four Techies items have no icon in the game files) |
-| `antique` | one of the 31 craftable antiques |
+| `antique` | one of the 36 craftable antiques |
 | `unreleased` | an event item with no image anywhere in the game files (Techies' four): not out yet |
 | `recipes` | each way to build it: `components`, `scroll_cost` (0 means it combines on its own), `build_cost` |
 | `used_in` | items this one is a part of |
@@ -68,9 +76,9 @@ Besides the items, the file holds:
   and their item ids in the game's order. Basics and Upgrades are Dota's own categories
   limited to the mode's items; Dagon 2-5 sit after Dagon, and the few items Dota's shop does
   not list go to "Others". The third tab, shown as "Event" ("Evento"), splits into the 25
-  final antiques, the 6 that are parts of other items, and the event's other items.
+  final antiques, the 11 that are parts of other items, and the event's other items.
 - `heroes`: keyed by the game's hero name (`npc_dota_hero_hoodwink`), each hero's name in
-  both languages and the items it can get: its pool, its hero items, the event items that no
+  both languages and the items it can get: its pool, its limited time offer upgrades, its hero items, the event items that no
   pool names (Divine Regalia, Stygian Desolator, Unwavering Condition), and every part needed
   to build them. The script prints the hero items it found, so a wrong match shows up.
 - `ui`: interface strings from the game, in both languages.
