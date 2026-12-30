@@ -1,7 +1,7 @@
 """Build data/builds.json: three builds for each hero of the event.
 
 What each build holds (the souvenir it is made around, the items of each act, the augments
-to look for) comes from outside the game, and only from a source that allows it: see
+to look for) comes from the Run Advisor of https://midwaymadness.org: see
 tools/README.md. Names, texts, numbers and icons come from Dota's own files.
 
 Reads build/builds_capture.json, build/extracted and data/items.json (run
@@ -43,6 +43,7 @@ LABELS = {
     "abilitycharges": ("Charges", "Cargas", ""),
     "abilityduration": ("Duration", "Duración", ""),
     "radius": ("Radius", "Radio", ""),
+    "starfall_secondary_radius": ("Secondary radius", "Radio secundario", ""),
 }
 
 
@@ -99,8 +100,13 @@ def main():
         return None
 
     def souvenir_icon(relic):
+        texture = relics[relic]["AbilityTextureName"]
+        # A few souvenirs use an ability's square icon.
+        if (m := re.search(r"/spellicons/(\w+)\.png$", texture)):
+            spell_icon(m.group(1), relic)
+            return
         source = game.EXTRACTED / "panorama" / "images" / "items" / (
-            relics[relic]["AbilityTextureName"].removeprefix("item_") + "_png.png"
+            texture.removeprefix("item_") + "_png.png"
         )
         if not source.exists():
             problems.append(f"no icon: {relic}")
@@ -108,14 +114,15 @@ def main():
         shutil.copyfile(source, game.OUT / "icons" / f"{relic}.png")
 
     def ability_icon(ability):
-        texture = abilities.get(ability, {}).get("AbilityTextureName") or ability.removesuffix("_dc")
+        spell_icon(abilities.get(ability, {}).get("AbilityTextureName") or ability.removesuffix("_dc"), f"ability_{ability}")
+
+    def spell_icon(texture, name):
         source = game.EXTRACTED / "panorama" / "images" / "spellicons" / f"{texture}_png.vtex_c"
-        target = game.OUT / "icons" / f"ability_{ability}.png"
         png = vtex.to_png(source, ICON_SIZE) if source.exists() else None
         if png is None:
-            problems.append(f"no icon: {ability} ({texture})")
+            problems.append(f"no icon: {name} ({texture})")
             return
-        target.write_bytes(png)
+        (game.OUT / "icons" / f"{name}.png").write_bytes(png)
 
     # Icons of builds that are gone would otherwise stay in the app.
     for old in [*(game.OUT / "icons").glob("item_dark_carnival_relic_*.png"), *(game.OUT / "icons").glob("ability_*.png")]:
@@ -145,6 +152,9 @@ def main():
         souvenir = ability.startswith("item_dark_carnival_relic_")
         rows = []
         for key, tiers in values.items():
+            # Starbreaker's one "swipe/smash" bonus is two equal values in the files.
+            if key == "smash_damage" and values.get("swipe_damage") == tiers:
+                continue
             known = LABELS.get(key.lower())
             # Augments change a cooldown or a mana cost by a percentage, whatever the
             # ability's own tooltip says.

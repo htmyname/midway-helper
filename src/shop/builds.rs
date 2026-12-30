@@ -2,8 +2,8 @@
 //! alternatives, each around a different souvenir. A build says what to have in each act,
 //! the items to end with and which augments to look for.
 //!
-//! The tab shows only when data/builds.json holds builds. It ships empty: the site they
-//! would come from asks for written permission first (see tools/README.md).
+//! The builds come from the Run Advisor of midwaymadness.org, and the tab credits it (see
+//! tools/README.md).
 
 use eframe::egui::{
     self, Align2, Color32, Galley, Id, Painter, Pos2, Rect, RichText, Sense, Stroke, StrokeKind, Vec2,
@@ -173,7 +173,7 @@ impl ShopApp {
             };
 
             let icon = Rect::from_min_size(rect.min + Vec2::splat(7.0), Vec2::new(48.0, 35.0));
-            self.paint_texture(&painter, icon, &build.souvenir, Color32::WHITE);
+            self.paint_souvenir(&painter, icon, &build.souvenir);
             let rank = match i {
                 0 => self.t("Mejor", "Best").to_owned(),
                 _ => format!("Alt. {i}"),
@@ -193,6 +193,14 @@ impl ShopApp {
             }
         }
         action
+    }
+
+    /// A souvenir's icon. Most have an item's shape; the ones that use an ability's square
+    /// icon are drawn whole in the middle.
+    fn paint_souvenir(&self, painter: &Painter, rect: Rect, id: &str) {
+        let square = self.icons.get(id).is_some_and(|icon| icon.aspect_ratio() < 1.1);
+        let size = if square { Vec2::splat(rect.height()) } else { rect.size() };
+        self.paint_texture(painter, Rect::from_center_size(rect.center(), size), id, Color32::WHITE);
     }
 
     fn souvenir_card(&self, ui: &mut egui::Ui, build: &Build) {
@@ -241,7 +249,7 @@ impl ShopApp {
         // Abilities have square icons, and souvenirs those of an item.
         let size = if augment.souvenir { Vec2::new(44.0, 32.0) } else { Vec2::splat(32.0) };
         let icon = Rect::from_center_size(Pos2::new(rect.min.x + 22.0, rect.center().y), size);
-        self.paint_texture(painter, icon, &augment.icon, Color32::WHITE);
+        self.paint_souvenir(painter, icon, &augment.icon);
 
         let used = painter.layout_no_wrap(share(percent), regular(14.0), style::TEXT_DIM);
         let used_min = Pos2::new(rect.max.x - used.size().x - 4.0, rect.center().y - used.size().y / 2.0);
@@ -287,7 +295,7 @@ impl ShopApp {
     /// Where the builds come from, and when.
     fn credit(&self, ui: &mut egui::Ui) -> Option<Action> {
         let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), CREDIT_H), Sense::hover());
-        let text = format!("{} midwaymadness.org · {}", self.t("Datos de", "Data from"), date(&self.db.builds.date, self.settings.lang));
+        let text = format!("{} Run Advisor · midwaymadness.org · {}", self.t("Datos de", "Data from"), date(&self.db.builds.date, self.settings.lang));
         let galley = ui.painter().layout_no_wrap(text, regular(13.0), style::HINT);
         let link = Align2::LEFT_BOTTOM.anchor_size(rect.left_bottom(), galley.size());
         let tip = self.t(

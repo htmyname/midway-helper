@@ -38,6 +38,14 @@ new versions on GitHub with **Watch › Custom › Releases**.
 - **Recipe panel** next to the shop, styled after Dota's item tooltip: what the item does,
   then its full recipe tree down to basic items (or a list with prices, with **Show as a
   list**), every way to build it, and what it goes into.
+- **Three builds for your hero:** the **Builds** tab shows the best one and two
+  alternatives, each around a different souvenir, for when the one you want does not drop.
+  Each has its six final items, what to have in each act, the souvenir and ability augments
+  to look for, and other items that suit it. Hover a souvenir or an augment to see what it
+  does, and click an item for its recipe. The builds come from the
+  [Run Advisor of Midway of Madness](https://midwaymadness.org); the percentages are how
+  many of the winning runs it has collected had each thing. They ship with each version of
+  the app, which does not contact that site.
 - **Your hero's antiques:** each hero gets its own antiques in this mode, and by default the
   Event tab shows only your hero's, plus the antiques needed to build them. Dota's own
   items always show, since every hero can buy and build them. Game State Integration
@@ -206,6 +214,12 @@ The items, recipes, hero pools, names and icons in `data/` are generated from th
 game files by `tools/extract_data.py`. Run it again after a Dota patch to update them (for
 example, once the Techies items get their images). The steps are in
 [tools/README.md](tools/README.md).
+
+## Builds data
+
+The builds come from the **Run Advisor** of [Midway of Madness](https://midwaymadness.org),
+an independent fan site that works them out from the winning runs its community uploads.
+Thanks to its team. Names, texts and icons are the game's. The steps to update them are in [tools/README.md](tools/README.md).
 
 ## License
 

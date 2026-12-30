@@ -57,15 +57,17 @@ py tools/extract_data.py
 
 ## Builds
 
-The app can show three builds for each hero, but `data/builds.json` ships empty and the tab
-stays hidden. The terms of https://midwaymadness.org forbid taking its Run Advisor's data
-with scripts without written permission (https://midwaymadness.org/terms), and Dota's files
-hold no builds for the event. Do not fill it from that site without that permission.
+`build_builds.py` writes `data/builds.json`: three builds for each hero, around the first
+three souvenirs the Run Advisor of https://midwaymadness.org lists for it. Without builds in
+the file, the app hides the tab.
 
-With builds from a source that allows it, `build_builds.py` writes the file:
+The app, README.md and the release notes credit Run Advisor with a link to the site.
 
-1. **Save the builds** as `build/builds_capture.json`, in the format at the top of the
-   script.
+1. **Capture the builds** from the Run Advisor page, in a browser: for each hero, pick each
+   of the first three souvenirs in its list and note the items of each act, the augments
+   and the swap options. Go slowly, about one request every 20 seconds, and stop if the
+   site answers 429. Save them as `build/builds_capture.json`, in the format at the top of
+   the script.
 2. **Extract the ability icons** from the VPK, without `-d` (the script decodes them):
    `"$S" -i "$V" -o build/extracted -f panorama/images/spellicons/ -e vtex_c`
 3. Run `py tools/build_builds.py --date YYYY-MM-DD` after `extract_data.py`. It prints
