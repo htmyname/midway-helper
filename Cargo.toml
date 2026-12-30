@@ -1,6 +1,6 @@
 [package]
 name = "midway-helper"
-version = "0.7.1"
+version = "0.8.0"
 edition = "2024"
 description = "Recipe viewer for Dota 2's Midway of Madness event"
 license = "GPL-3.0-or-later"
@@ -20,6 +20,7 @@ windows-sys = { version = "0.52", features = [
     "Win32_Graphics_Gdi",
     "Win32_Networking_WinHttp",
     "Win32_Security",
+    "Win32_Security_Cryptography",
     "Win32_System_LibraryLoader",
     "Win32_System_Registry",
     "Win32_Storage_FileSystem",

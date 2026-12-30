@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The "app" artifact configuration of the SignPath project: the program itself, signed
+     before it is packed into the installer. The release workflow uploads it as a GitHub
+     artifact, which arrives as a zip with the .exe at its root, and passes the version from
+     Cargo.toml as a parameter. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" default-value="0.0.0" />
+  </parameters>
+  <zip-file>
+    <pe-file path="midway-helper.exe" product-name="Midway Helper" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

@@ -10,7 +10,8 @@ certificate by [SignPath Foundation](https://signpath.org).
 
 ## What gets signed
 
-Only `midway-helper-vX.Y.Z.exe`, built from this repository's source by the
+Only the program, `midway-helper.exe`, and its installer, `MidwayHelper-Setup-vX.Y.Z.exe`,
+which holds it, built from this repository's source by the
 [release workflow](.github/workflows/release.yml) on GitHub-hosted runners, from a version
 tag. Nothing built elsewhere is signed, and every signing request is approved by hand.
 Each release also carries a GitHub build provenance attestation.
@@ -39,11 +40,17 @@ the program's name and version, under
 The connection screen says that the program checks GitHub and where to turn it off, and
 turning off **Notify me of new versions** in the gear menu stops the checks.
 
+**Updating.** Only when the user chooses **Update**, the program downloads the new
+version's installer from this project's releases on `github.com`, checks it against the
+SHA-256 that GitHub publishes for it, and runs it. Nothing is downloaded otherwise.
+
 It opens a local-only connection (127.0.0.1) to receive Dota 2's Game State Integration
 data from Dota on the same PC, keeps the hero from it in memory, and writes its settings
 to `%APPDATA%\midway-helper`. It changes nothing outside that folder except the Game State
 Integration file it creates in Dota's configuration folder when you choose
-**Install GSI configuration**.
+**Install GSI configuration**. The installer writes to the user's own programs folder and
+Start menu; uninstalling removes the program and that Game State Integration file, and
+keeps the settings.
 
 ## Setting up SignPath (maintainers)
 
@@ -51,8 +58,9 @@ Integration file it creates in Dota's configuration folder when you choose
    repository, the releases page and a short description.
 2. Once approved, in SignPath: add the predefined Trusted Build System **GitHub.com** and
    link it to the project; name the project **Midway Helper** (the product name in the
-   executable); paste [`.signpath/artifact-configuration.xml`](.signpath/artifact-configuration.xml)
-   as its artifact configuration; and create a release signing policy that requires manual
+   executable); add two artifact configurations, `app` and `installer`, from
+   [`.signpath/app.xml`](.signpath/app.xml) and
+   [`.signpath/installer.xml`](.signpath/installer.xml); and create a release signing policy that requires manual
    approval.
 3. Create a CI user with submitter rights on that policy and an API token for it.
 4. In GitHub, under Settings > Secrets and variables > Actions, add the secret

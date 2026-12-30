@@ -55,6 +55,26 @@ L=resource/localization
 py tools/extract_data.py
 ```
 
+## Builds
+
+The app can show three builds for each hero, but `data/builds.json` ships empty and the tab
+stays hidden. The terms of https://midwaymadness.org forbid taking its Run Advisor's data
+with scripts without written permission (https://midwaymadness.org/terms), and Dota's files
+hold no builds for the event. Do not fill it from that site without that permission.
+
+With builds from a source that allows it, `build_builds.py` writes the file:
+
+1. **Save the builds** as `build/builds_capture.json`, in the format at the top of the
+   script.
+2. **Extract the ability icons** from the VPK, without `-d` (the script decodes them):
+   `"$S" -i "$V" -o build/extracted -f panorama/images/spellicons/ -e vtex_c`
+3. Run `py tools/build_builds.py --date YYYY-MM-DD` after `extract_data.py`. It prints
+   whatever it could not match.
+
+The game's files give everything else: souvenirs in `npc_items_relics.txt`, augments in
+`npc_items_affixes.txt` and `npc_items_souvenir_affixes.txt` (the ability each one changes
+and by how much at each rarity), and the labels of those values in the ability's tooltip.
+
 ## Output: `data/items.json`
 
 Each item, keyed by its game id (`item_dc_trident`):

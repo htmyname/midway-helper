@@ -20,6 +20,11 @@ mod window;
 use eframe::egui::{self, Vec2};
 
 fn main() -> eframe::Result {
+    // The uninstaller runs this once the app is closed.
+    if std::env::args().nth(1).as_deref() == Some("--remove-gsi-config") {
+        let _ = gsi::remove_config();
+        return Ok(());
+    }
     let Some(_instance) = instance::single_instance().map_err(|err| eframe::Error::AppCreation(Box::new(err)))? else {
         return Ok(());
     };

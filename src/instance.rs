@@ -22,7 +22,10 @@ use windows_sys::Win32::{
 
 use crate::updates::Version;
 
-const MUTEX: &str = "Local\\MidwayHelper.SingleInstance";
+/// The installer looks for this name too. Development builds have their own, to run beside
+/// the installed app without closing it.
+const MUTEX: &str =
+    if cfg!(debug_assertions) { "Local\\MidwayHelper.SingleInstance.Debug" } else { "Local\\MidwayHelper.SingleInstance" };
 /// The main window's title, the same in every version.
 const TITLE: &str = "Midway Helper";
 /// The first version that quits when a newer one asks it to. Older ones are ended.
@@ -83,9 +86,9 @@ pub fn reopen_message() -> u32 {
     register("MidwayHelper.ShowExistingWindow")
 }
 
-/// Sent by a newer copy: the running copy exits, as with Exit in its tray menu.
+/// Sent by a newer copy or by the installer: the running copy exits, as with Exit in its tray menu.
 pub fn quit_message() -> u32 {
-    register("MidwayHelper.Quit")
+    register(if cfg!(debug_assertions) { "MidwayHelper.Quit.Debug" } else { "MidwayHelper.Quit" })
 }
 
 fn register(name: &str) -> u32 {

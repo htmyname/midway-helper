@@ -9,7 +9,6 @@ use crate::{
     dota_status::{GSI_OPTION, Status},
     settings::Lang,
     style,
-    updates::Version,
 };
 
 pub enum Action {
@@ -18,8 +17,8 @@ pub enum Action {
     SwitchPort,
     /// Open the shop without a hero, to look up recipes.
     Browse,
-    /// Open the download page of a newer version.
-    Download(Version),
+    /// Download and install a newer version, or open its page when that failed.
+    Update,
 }
 
 /// What the connection screen needs to know about Dota and the local GSI listener.
@@ -33,8 +32,8 @@ pub struct Connection<'a> {
     pub dota: Status,
     /// Dota runs in exclusive fullscreen while the overlay is on, so it cannot show.
     pub fullscreen: bool,
-    /// A newer version on GitHub.
-    pub update: Option<Version>,
+    /// What to say about a newer version, and the button to go with it, if any.
+    pub update: Option<(String, &'static str)>,
     /// Whether the app checks GitHub for new versions, to say so.
     pub checks_updates: bool,
 }
@@ -72,15 +71,11 @@ pub fn show(ui: &mut Ui, lang: Lang, icon: Option<&TextureHandle>, connection: &
                 if button(ui, t("Ver tienda", "Browse the shop"), false) {
                     return Some(Action::Browse);
                 }
-                if let Some(version) = connection.update {
+                if let Some((text, link)) = &connection.update {
                     ui.add_space(14.0);
-                    let text = match lang {
-                        Lang::Es => format!("Hay una versión nueva: {version}"),
-                        Lang::En => format!("A new version is out: {version}"),
-                    };
                     ui.label(RichText::new(text).font(style::semibold(15.0)).color(style::GOLD));
-                    if button(ui, t("Descargar", "Download"), true) {
-                        return Some(Action::Download(version));
+                    if !link.is_empty() && button(ui, link, true) {
+                        return Some(Action::Update);
                     }
                 }
                 if connection.checks_updates {

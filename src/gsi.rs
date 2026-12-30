@@ -279,6 +279,21 @@ pub fn install_config(port: u16) -> io::Result<()> {
     }
 }
 
+/// Removes the configuration this app installed in Dota's folder, when the app is
+/// uninstalled. A file someone changed by hand is not the app's, and stays.
+pub fn remove_config() -> io::Result<()> {
+    config_path().map_or(Ok(()), |path| remove_managed(&path))
+}
+
+fn remove_managed(path: &std::path::Path) -> io::Result<()> {
+    match fs::read_to_string(path) {
+        Ok(contents) if managed_port(&contents).is_some() => fs::remove_file(path),
+        Ok(_) => Ok(()),
+        Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(err) => Err(err),
+    }
+}
+
 fn replace_config(path: &std::path::Path, contents: &str) -> io::Result<()> {
     let temporary = path.with_extension(format!("{}.tmp", std::process::id()));
     let mut file = OpenOptions::new()
@@ -307,6 +322,20 @@ mod tests {
             Some(ALTERNATE_PORT)
         );
         assert_eq!(managed_port(&configuration(12345)), None);
+    }
+
+    #[test]
+    fn uninstalling_removes_only_the_apps_own_config() {
+        let path = std::env::temp_dir().join(format!("midway-helper-test-{}.cfg", std::process::id()));
+        remove_managed(&path).unwrap();
+        fs::write(&path, configuration(ALTERNATE_PORT)).unwrap();
+        remove_managed(&path).unwrap();
+        assert!(!path.exists());
+        let edited = configuration(PORT) + "\n// mine\n";
+        fs::write(&path, &edited).unwrap();
+        remove_managed(&path).unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), edited);
+        fs::remove_file(path).unwrap();
     }
 
     fn post(address: SocketAddr, path: &str, body: &str) -> String {

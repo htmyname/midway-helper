@@ -7,6 +7,10 @@ use serde::Deserialize;
 include!(concat!(env!("OUT_DIR"), "/icons.rs"));
 
 static ITEMS_JSON: &str = include_str!("../data/items.json");
+static BUILDS_JSON: &str = include_str!("../data/builds.json");
+
+/// The id of the shop's Builds tab, which has no items of its own.
+pub const BUILDS_TAB: &str = "builds";
 
 #[derive(Deserialize)]
 pub struct Recipe {
@@ -111,6 +115,70 @@ impl Hero {
     }
 }
 
+/// The three builds of each hero, written by tools/build_builds.py: the best one and two
+/// alternatives, each made around a different souvenir.
+#[derive(Deserialize, Default)]
+pub struct Builds {
+    /// The day they were taken from midwaymadness.org, as YYYY-MM-DD.
+    pub date: String,
+    pub souvenirs: HashMap<String, Souvenir>,
+    pub augments: HashMap<String, Augment>,
+    /// Keyed by the game's hero name.
+    pub heroes: HashMap<String, Vec<Build>>,
+}
+
+#[derive(Deserialize)]
+pub struct Souvenir {
+    #[serde(flatten)]
+    pub name: Text,
+    pub tip_en: Tip,
+    pub tip_es: Tip,
+}
+
+/// An augment: what it improves of one ability or one souvenir.
+#[derive(Deserialize)]
+pub struct Augment {
+    /// The ability's or the souvenir's name.
+    #[serde(flatten)]
+    pub name: Text,
+    pub souvenir: bool,
+    pub icon: String,
+    pub values: Vec<AugmentValue>,
+}
+
+#[derive(Deserialize)]
+pub struct AugmentValue {
+    #[serde(flatten)]
+    pub name: Text,
+    /// "%" or nothing.
+    pub unit: String,
+    /// What it adds as a common, uncommon, rare and legendary augment; "0" when there is
+    /// none of that rarity.
+    pub tiers: Vec<String>,
+}
+
+#[derive(Deserialize)]
+pub struct Build {
+    pub souvenir: String,
+    /// Of the winning runs with this hero, how many in a hundred had the souvenir; 0 is
+    /// under five. Not known for every hero.
+    pub percent: Option<u32>,
+    /// The items to have in each of the three acts.
+    pub acts: Vec<Vec<String>>,
+    /// The six items to end with.
+    pub items: Vec<String>,
+    /// The most useful first.
+    pub augments: Vec<AugmentPick>,
+    /// Other items that suit the build.
+    pub swaps: Vec<String>,
+}
+
+#[derive(Deserialize)]
+pub struct AugmentPick {
+    pub id: String,
+    pub percent: u32,
+}
+
 #[derive(Deserialize)]
 pub struct Db {
     pub items: HashMap<String, Item>,
@@ -121,11 +189,23 @@ pub struct Db {
     /// Keyed by the game's hero name, such as `npc_dota_hero_hoodwink`.
     #[serde(default)]
     pub heroes: HashMap<String, Hero>,
+    #[serde(skip)]
+    pub builds: Builds,
 }
 
 impl Db {
     pub fn load() -> Self {
-        serde_json::from_str(ITEMS_JSON).expect("embedded items.json is valid")
+        let mut db: Self = serde_json::from_str(ITEMS_JSON).expect("embedded items.json is valid");
+        db.builds = serde_json::from_str(BUILDS_JSON).expect("embedded builds.json is valid");
+        // Without builds there is no tab.
+        if !db.builds.heroes.is_empty() {
+            db.shop.push(Tab {
+                id: BUILDS_TAB.to_owned(),
+                name: Text { name_en: "Builds".to_owned(), name_es: "Builds".to_owned() },
+                categories: Vec::new(),
+            });
+        }
+        db
     }
 }
 
@@ -140,7 +220,38 @@ impl Item {
 
 #[cfg(test)]
 mod tests {
-    use super::Db;
+    use super::{Db, ICONS};
+
+    #[test]
+    fn every_hero_has_three_complete_builds_around_different_souvenirs() {
+        let db = Db::load();
+        if db.builds.heroes.is_empty() {
+            assert!(!db.shop.iter().any(|tab| tab.id == super::BUILDS_TAB));
+            return;
+        }
+        let icon = |name: &str| ICONS.iter().any(|(icon, _)| *icon == name);
+        for hero in db.heroes.keys() {
+            let builds = db.builds.heroes.get(hero).unwrap_or_else(|| panic!("{hero} has no builds"));
+            assert_eq!(builds.len(), 3, "{hero}");
+            let souvenirs: std::collections::HashSet<_> = builds.iter().map(|b| &b.souvenir).collect();
+            assert_eq!(souvenirs.len(), 3, "{hero}");
+            for build in builds {
+                assert!(db.builds.souvenirs.contains_key(&build.souvenir) && icon(&build.souvenir), "{}", build.souvenir);
+                assert_eq!((build.acts.len(), build.items.len()), (3, 6), "{hero}");
+                for id in build.acts.iter().flatten().chain(&build.items).chain(&build.swaps) {
+                    let item = db.items.get(id).unwrap_or_else(|| panic!("{id} is not an item"));
+                    assert!(!item.unreleased, "{id}");
+                }
+                assert!(!build.augments.is_empty(), "{hero}");
+                for pick in &build.augments {
+                    let augment = &db.builds.augments[&pick.id];
+                    assert!(!augment.values.is_empty(), "{}", pick.id);
+                    assert!(augment.values.iter().all(|v| v.tiers.len() == 4), "{}", pick.id);
+                    assert!(icon(&augment.icon), "{}", augment.icon);
+                }
+            }
+        }
+    }
 
     #[test]
     fn unconfirmed_event_items_are_hidden_apart_and_needed_by_nothing_shown() {

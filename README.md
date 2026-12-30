@@ -8,8 +8,9 @@ separate window laid out like Dota's in-game shop, with the full recipe of every
 
 ## Download
 
-Get `midway-helper-vX.Y.Z.exe` from the [latest release](https://github.com/htmyname/midway-helper/releases/latest)
-and run it: there is nothing to install. It needs Windows 10 or 11; Dota 2 is optional.
+Get `MidwayHelper-Setup-vX.Y.Z.exe` from the [latest release](https://github.com/htmyname/midway-helper/releases/latest)
+and open it. It installs for your user only, without administrator rights, and adds Midway
+Helper to the Start menu; uninstall it from Windows' settings. It needs Windows 10 or 11; Dota 2 is optional.
 Releases are not signed yet, so Windows SmartScreen may warn about them: choose
 **More info**, then **Run anyway**.
 
@@ -17,10 +18,12 @@ Releases are not signed yet, so Windows SmartScreen may warn about them: choose
 drawn over Dota's exclusive fullscreen; the app warns when Dota is set to it.
 
 **Updates:** the app checks GitHub for new versions when it opens and every 12 hours, and
-shows a **Download** link when one is out. **Check now** in the gear menu checks at once,
-and **Notify me of new versions** turns the checks off. To update, download the new
-`.exe` and use it instead of the old one; your settings carry over. Opening the new one
-while the old one is running closes the old one first. You can also follow
+shows an **Update** link when one is out. Click it and the app downloads the new installer
+from GitHub, checks that it is the published file, and runs it: the open copy closes, the
+new version is installed and opens. **Check now** in the gear menu checks at once, and
+**Notify me of new versions** turns the checks off. Your settings carry over. Coming from
+0.7.1 or earlier, which were a loose `.exe`, download the installer once by hand; it closes
+the old copy, and you can then delete that file. You can also follow
 new versions on GitHub with **Watch › Custom › Releases**.
 
 ## Features
@@ -176,17 +179,26 @@ cargo test --release
 With the `x86_64-pc-windows-gnu` toolchain you need a full MinGW-w64 (WinLibs, for
 example): copy `.cargo/config.example.toml` to `.cargo/config.toml` and set your paths.
 
+The installer needs [Inno Setup 6](https://jrsoftware.org/isinfo.php) as well. It goes to
+`target/installer`:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" /DAppVersion=0.8.0 installer\midway-helper.iss
+```
+
 ### GitHub releases
 
 Releases are built by the [release workflow](.github/workflows/release.yml), not on a
 developer's PC. Set the version in `Cargo.toml`, write the notes in
 `docs/release-notes/vX.Y.Z.md`, push, and push a tag `vX.Y.Z` on that commit. The workflow
-tests, builds with the MSVC toolchain, signs through SignPath once that is set up (see the
+tests, builds the program with the MSVC toolchain and then its installer, tries installing,
+updating and uninstalling, signs both files through SignPath once that is set up (see the
 [code signing policy](CODE_SIGNING.md)), attests the build's provenance, and publishes the
-release with `midway-helper-vX.Y.Z.exe` and its SHA-256. Running the workflow by hand
+release with `MidwayHelper-Setup-vX.Y.Z.exe` and its SHA-256. The updater inside the app
+looks for that name. Running the workflow by hand
 builds and signs without publishing.
 
-`./tools/build-release.ps1` still builds the same file locally, for testing.
+`./tools/build-release.ps1` still builds the program locally, for testing.
 
 ## Game data
 

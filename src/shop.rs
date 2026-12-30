@@ -127,12 +127,19 @@ enum TreeKind<'a> {
 }
 const SEARCH_ID: &str = "search";
 /// Minimize and close, when Windows' title bar is hidden.
+mod builds;
+
 const WINDOW_BUTTON: Vec2 = Vec2::new(28.0, 34.0);
 
 enum Action {
     Select(String),
     Back,
     Option(usize),
+    /// One of the hero's three builds.
+    Build(usize),
+    /// The hero whose builds to show, instead of the one being played.
+    BuildHero(String),
+    BuildSource,
     Tab(String),
     Lang(Lang),
     Side(Side),
@@ -149,7 +156,7 @@ enum Action {
     ShowConnection,
     NotifyUpdates(bool),
     CheckUpdates,
-    Download(Version),
+    Update,
 }
 
 pub struct ShopApp {
@@ -161,6 +168,11 @@ pub struct ShopApp {
     history: Vec<String>,
     /// Which way to build the selected item is shown, when it has several.
     option: usize,
+    /// Which of the hero's builds is shown.
+    build: usize,
+    /// The hero picked in the Builds tab, and the hero being played when it was picked:
+    /// playing another one goes back to showing that hero's.
+    build_hero: Option<(String, Option<String>)>,
     shop_key: Option<String>,
     overlay_key: Option<crate::keys::ShopKey>,
     overlay: Option<crate::overlay::Overlay>,
@@ -236,6 +248,8 @@ impl ShopApp {
             selected,
             history: Vec::new(),
             option: 0,
+            build: 0,
+            build_hero: None,
             overlay_key: shop_key.as_deref().and_then(crate::keys::ShopKey::parse),
             shop_key,
             overlay: None,
@@ -303,8 +317,11 @@ impl ShopApp {
     }
 
     fn my_hero(&self) -> Option<&Hero> {
-        let id = self.event_game().map(|game| game.hero.as_str()).or(self.manual_hero.as_deref())?;
-        self.db.heroes.get(id)
+        self.db.heroes.get(self.my_hero_id()?)
+    }
+
+    fn my_hero_id(&self) -> Option<&str> {
+        self.event_game().map(|game| game.hero.as_str()).or(self.manual_hero.as_deref())
     }
 
     /// The match Dota reports, if it is the event's: the helper does nothing in turbo,
@@ -417,6 +434,19 @@ impl ShopApp {
                 self.settings.recipe_panel = !self.settings.recipe_panel;
                 self.resize_for_recipe(ctx, frame);
             }
+            Action::Build(i) => {
+                self.build = i;
+                return;
+            }
+            Action::BuildHero(id) => {
+                self.build = 0;
+                self.build_hero = Some((id, self.my_hero_id().map(str::to_owned)));
+                return;
+            }
+            Action::BuildSource => {
+                crate::updates::open_in_browser(crate::updates::BUILDS_SOURCE);
+                return;
+            }
             Action::ShowConnection => {
                 self.browsing = false;
                 return;
@@ -431,8 +461,8 @@ impl ShopApp {
                 self.updates.check(ctx);
                 return;
             }
-            Action::Download(version) => {
-                crate::updates::open_in_browser(&version.url());
+            Action::Update => {
+                self.updates.install(ctx, self.settings.lang);
                 return;
             }
         }
@@ -496,7 +526,7 @@ impl ShopApp {
             outside_event: self.outside_event(),
             dota: self.dota.status(),
             fullscreen: self.overlay_blocked(),
-            update: self.update_available(),
+            update: self.update_notice(),
             checks_updates: self.settings.notify_updates,
         }
     }
@@ -506,11 +536,20 @@ impl ShopApp {
         self.settings.overlay_mode && self.overlay_key.is_some() && self.display_mode == Some(DisplayMode::Fullscreen)
     }
 
-    fn update_available(&self) -> Option<Version> {
-        match self.updates.state() {
-            Check::Available(version) => Some(version),
-            _ => None,
-        }
+    /// What to say about a newer version, and the link to go with it ("" for none).
+    fn update_notice(&self) -> Option<(String, &'static str)> {
+        let es = self.settings.lang == Lang::Es;
+        Some(match self.updates.state() {
+            Check::Available(version) if es => (format!("Hay una versión nueva: {version}"), "Actualizar"),
+            Check::Available(version) => (format!("A new version is out: {version}"), "Update"),
+            Check::Downloading(version, percent) if es => (format!("Descargando la {version}… {percent} %"), ""),
+            Check::Downloading(version, percent) => (format!("Downloading {version}… {percent}%"), ""),
+            Check::Installing(version) if es => (format!("Instalando la {version}…"), ""),
+            Check::Installing(version) => (format!("Installing {version}…"), ""),
+            Check::UpdateFailed(version) if es => (format!("No se pudo instalar la {version}"), "Ver en GitHub"),
+            Check::UpdateFailed(version) => (format!("Could not install {version}"), "See it on GitHub"),
+            Check::NotYet | Check::Checking | Check::UpToDate | Check::Failed => return None,
+        })
     }
 
     /// A line under the items: a warning or notice on the left, and a link on the right.
@@ -1090,34 +1129,34 @@ impl ShopApp {
                 if ui.checkbox(&mut notify, RichText::new(label).font(regular(15.0))).on_hover_text(tip).changed() {
                     action = Some(Action::NotifyUpdates(notify));
                 }
-                ui.horizontal(|ui| {
-                    let state = self.updates.state();
-                    let checking = state == Check::Checking;
-                    let text = RichText::new(self.t("Buscar ahora", "Check now")).font(regular(15.0));
-                    if ui.add_enabled(!checking, egui::Button::new(text)).clicked() {
-                        action = Some(Action::CheckUpdates);
-                    }
-                    let current = Version::current();
-                    let status = match (state, self.settings.lang) {
-                        (Check::NotYet, _) => String::new(),
-                        (Check::Checking, Lang::Es) => "Buscando…".to_owned(),
-                        (Check::Checking, Lang::En) => "Checking…".to_owned(),
-                        (Check::UpToDate, Lang::Es) => format!("Tienes la última ({current})"),
-                        (Check::UpToDate, Lang::En) => format!("Up to date ({current})"),
-                        (Check::Available(_), _) => String::new(),
-                        (Check::Failed, Lang::Es) => "No se pudo consultar GitHub".to_owned(),
-                        (Check::Failed, Lang::En) => "Could not reach GitHub".to_owned(),
-                    };
-                    if let Check::Available(version) = state {
-                        let text = RichText::new(format!("{} {version}", self.t("Descargar", "Download")))
-                            .font(semibold(15.0)).color(Color32::from_rgb(33, 25, 16));
+                let state = self.updates.state();
+                if let Some((text, link)) = self.update_notice() {
+                    ui.label(RichText::new(text).font(regular(14.0)).color(style::TEXT_DIM));
+                    if !link.is_empty() {
+                        let text = RichText::new(link).font(semibold(15.0)).color(Color32::from_rgb(33, 25, 16));
                         if ui.add(egui::Button::new(text).fill(style::GOLD)).clicked() {
-                            action = Some(Action::Download(version));
+                            action = Some(Action::Update);
                         }
-                    } else if !status.is_empty() {
-                        ui.label(RichText::new(status).font(regular(14.0)).color(style::TEXT_DIM));
                     }
-                });
+                } else {
+                    ui.horizontal(|ui| {
+                        let text = RichText::new(self.t("Buscar ahora", "Check now")).font(regular(15.0));
+                        if ui.add_enabled(state != Check::Checking, egui::Button::new(text)).clicked() {
+                            action = Some(Action::CheckUpdates);
+                        }
+                        let current = Version::current();
+                        let status = match (state, self.settings.lang) {
+                            (Check::Checking, Lang::Es) => "Buscando…".to_owned(),
+                            (Check::Checking, Lang::En) => "Checking…".to_owned(),
+                            (Check::UpToDate, Lang::Es) => format!("Tienes la última ({current})"),
+                            (Check::UpToDate, Lang::En) => format!("Up to date ({current})"),
+                            (Check::Failed, Lang::Es) => "No se pudo consultar GitHub".to_owned(),
+                            (Check::Failed, Lang::En) => "Could not reach GitHub".to_owned(),
+                            _ => String::new(),
+                        };
+                        ui.label(RichText::new(status).font(regular(14.0)).color(style::TEXT_DIM));
+                    });
+                }
             });
         action
     }
@@ -1157,6 +1196,9 @@ impl ShopApp {
             return self.search_results(ui, &query, gap);
         }
         let tab = self.db.shop.iter().find(|t| t.id == self.settings.tab)?;
+        if tab.id == crate::data::BUILDS_TAB {
+            return self.builds(ui);
+        }
         match self.settings.layout {
             Layout::Grid => self.grid(ui, tab, cell, col_w, col_gap, gap),
             Layout::Columns => self.columns(ui, tab, cell, gap),
@@ -1166,6 +1208,9 @@ impl ShopApp {
     /// The height a tab's items take in the current layout, as grid() and columns() lay
     /// them out.
     fn tab_height(&self, painter: &Painter, tab: &Tab, cell: Vec2, width: f32) -> f32 {
+        if tab.id == crate::data::BUILDS_TAB {
+            return builds::HEIGHT;
+        }
         let categories = self.categories(tab);
         let row_h = cell.y + GRID_GAP;
         match self.settings.layout {
@@ -1305,14 +1350,9 @@ impl ShopApp {
             if self.overlay_blocked() {
                 let text = setup::fullscreen_warning(self.settings.lang);
                 self.notice_line(ui, rect, margin, text, style::GOLD, "", "fullscreen");
-            } else if let Some(version) = self.update_available() {
-                let text = match self.settings.lang {
-                    Lang::Es => format!("Hay una versión nueva: {version}"),
-                    Lang::En => format!("A new version is out: {version}"),
-                };
-                let link = self.t("Descargar", "Download");
+            } else if let Some((text, link)) = self.update_notice() {
                 if self.notice_line(ui, rect, margin, &text, Color32::from_rgb(110, 190, 95), link, "update") {
-                    return Some(Action::Download(version));
+                    return Some(Action::Update);
                 }
             } else {
                 self.key_hint(painter, rect, margin);
@@ -2083,7 +2123,7 @@ impl eframe::App for ShopApp {
                     self.browsing = true;
                     ctx.request_repaint();
                 }
-                Some(setup::Action::Download(version)) => crate::updates::open_in_browser(&version.url()),
+                Some(setup::Action::Update) => self.updates.install(&ctx, self.settings.lang),
                 Some(setup::Action::Install) => self.gsi_config = gsi::install_config(self.gsi_port).map(|()| true),
                 Some(setup::Action::Retry) => {
                     self.gsi = self.start_gsi(&ctx, self.gsi_port);
